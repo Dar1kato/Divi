@@ -19,7 +19,7 @@ export function FormClientes({ handleGuardarCliente }) {
                 <input type="text" value={numero} onChange={(e) => setNumero(e.target.value)} />
             </label>
             <label>Ingresa el monto:
-                <input type="text" value={monto} onChange={(e) => setMonto(e.target.value)} />
+                <input type="number" step="any" value={monto} onChange={(e) => setMonto(e.target.value)} />
             </label>
             <button type="submit">Guardar</button>
         </form>

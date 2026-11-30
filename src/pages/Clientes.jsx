@@ -1,17 +1,15 @@
-import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { FormClientes } from "../components/Clientes/FormClientes"
 import { TableClientes } from "../components/Clientes/TableClientes"
 
-export default function Clientes() {
-    const [clientes, setClientes] = useState([])
+export default function Clientes({ clientes, setClientes }) {
     const navigate = useNavigate()
 
     function handleGuardarCliente(numero, monto) {
         const newCliente = {
             "id": Date.now(),
             "numero": numero,
-            "monto": monto
+            "monto": Number(monto)
         }
         setClientes([...clientes, newCliente ])
     }
