@@ -23,9 +23,10 @@ export default function Clientes() {
         navigate("/propina")
     }
     return (
-        <div>
+        <>
+            <h1>Agegar Clientes</h1>
             <FormClientes handleGuardarCliente={handleGuardarCliente} />
             <TableClientes clientes={clientes} handleSiguiente={handleSiguiente}/>
-        </div>
+        </>
     )
 }
