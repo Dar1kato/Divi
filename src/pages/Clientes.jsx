@@ -18,7 +18,7 @@ export default function Clientes({ clientes, setClientes }) {
 
     function handleSiguiente() {
         if (clientes.length < 2) {
-            setError("Error: Se necesitan más de dos cliente para continuar")
+            setError("Se necesitan más de un cliente para continuar")
             return
         }
 
