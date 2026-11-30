@@ -1,12 +1,15 @@
 import { useNavigate } from "react-router-dom"
-import sumarCantidades from "../logic/confirmacion"
+import {
+    sumarCantidades,
+    postConfirmar
+} from "../logic/confirmacion"
 import { PageLayout } from "../components/PageLayout"
 
 export default function Confirmacion({ clientes }) {
     const navigate = useNavigate()
 
     function handleConfirmar() {
-        console.log("Al precionar 'confirmar' se manda la orden al backend para tomar los datos de todos los clientes y generar sus ordenes de pago")
+        postConfirmar()
         navigate("/cobros")
     }
 

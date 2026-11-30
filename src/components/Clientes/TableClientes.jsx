@@ -1,4 +1,4 @@
-export function TableClientes({ clientes, handleSiguiente }) {
+export function TableClientes({ clientes, handleSiguiente, error }) {
     return (
         <>
             <div className="overflow-x-auto rounded-md border border-slate-200">
@@ -23,7 +23,12 @@ export function TableClientes({ clientes, handleSiguiente }) {
                     </tbody>
                 </table>
             </div>
-            <div className="flex justify-end">
+            <div className="mt-4 flex items-center justify-end gap-4">
+                {error && (
+                    <p role="alert" className="mr-auto rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">
+                        Error: {error}
+                    </p>
+                )}
                 <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2" onClick={handleSiguiente}>Siguiente</button>
             </div>
         </>
