@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom"
 import { FormClientes } from "../components/Clientes/FormClientes"
 import { TableClientes } from "../components/Clientes/TableClientes"
+import { PageLayout } from "../components/PageLayout"
 
 export default function Clientes({ clientes, setClientes }) {
     const navigate = useNavigate()
@@ -21,10 +22,9 @@ export default function Clientes({ clientes, setClientes }) {
         navigate("/propina")
     }
     return (
-        <>
-            <h1>Agegar Clientes</h1>
+        <PageLayout title="Agregar clientes">
             <FormClientes handleGuardarCliente={handleGuardarCliente} />
             <TableClientes clientes={clientes} handleSiguiente={handleSiguiente}/>
-        </>
+        </PageLayout>
     )
 }

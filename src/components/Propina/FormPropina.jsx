@@ -20,17 +20,21 @@ export function FormPropina() {
     }
 
     return (
-        <>
-            <h2>¿Dejar Propina?</h2>
-            <button onClick={handleDejarPropina}>Sí</button>
-            <button onClick={handleNoDejarPropina}>No</button>
-
-            {dejarPropina && 
-                <div>
-                    <h2>¿Repartir equitativamente?</h2>
-                    <button onClick={handleConfirmarRepartir}>Si</button>
+        <div className="space-y-6">
+            <section className="space-y-4 rounded-md border border-slate-200 p-4 sm:p-5">
+                <h2 className="text-lg font-medium">¿Dejar propina?</h2>
+                <div className="flex flex-wrap gap-3">
+                    <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2" onClick={handleDejarPropina}>Sí</button>
+                    <button className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2" onClick={handleNoDejarPropina}>No</button>
                 </div>
+            </section>
+
+            {dejarPropina &&
+                <section className="space-y-4 rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 sm:p-5">
+                    <h2 className="text-lg font-medium">¿Repartir equitativamente?</h2>
+                    <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2" onClick={handleConfirmarRepartir}>Sí</button>
+                </section>
             }
-        </>
+        </div>
     )
 }

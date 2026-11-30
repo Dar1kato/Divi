@@ -1,10 +1,10 @@
 import { FormPropina } from "../components/Propina/FormPropina"
+import { PageLayout } from "../components/PageLayout"
 
 export default function Propina() {
     return (
-        <>
-            <h1>Propina</h1>
+        <PageLayout title="Propina">
             <FormPropina />
-        </>        
+        </PageLayout>
     )
 }

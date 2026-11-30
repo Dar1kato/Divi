@@ -1,10 +1,12 @@
+import { PageLayout } from "../components/PageLayout"
+
 export default function Cobros() {
     return (
-        <>
-            <h1>Cobros</h1>
-            <p>Esto todavía no lo diseño :/</p>
-
-            <p>Aquí va la confirmación de los cobros con el websocket de Pey</p>
-        </>
+        <PageLayout title="Cobros">
+            <section className="space-y-3 rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 sm:p-5">
+                <p className="text-sm font-medium text-slate-700">Wireframe en progreso</p>
+                <p className="text-sm leading-6 text-slate-600">Aquí se mostrará la confirmación de los cobros mediante el websocket de Pey.</p>
+            </section>
+        </PageLayout>
     )
 }
