@@ -26,11 +26,12 @@ dist-ssr
 # Database
 backend/data/
 *.db 
-*.db-wall
+*.db-wal
 *.db-shm
 
 # Environment
-.env 
+.env
+.venv/
 
 # Cache
 __pycache__
