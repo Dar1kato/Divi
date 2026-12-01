@@ -1,4 +1,5 @@
 export function sumarCantidades(clientes) {
+    //! Esta funcion es temporal. El calculo de los totales se realiza en el backend
     let sum = 0
 
     clientes.forEach((cliente) => {
