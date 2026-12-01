@@ -1,0 +1,20 @@
+from decimal import Decimal, ROUND_HALF_UP
+
+def a_centavos(monto: Decimal) -> int:
+    """'123.45' -> 12345 (int, para procesado)"""
+    return int((monto * 100).to_integral_value(rounding=ROUND_HALF_UP))
+
+def a_pesos(centavos: int) -> str:
+    """12345 -> '123.45' (texto, para que el front solo lo muestre)."""
+    return f"{centavos // 100}.{centavos % 100:02d}"
+
+
+def repartir(total_centavos: int, n: int) -> list[int]:
+    """Reparte en partes iguales sin perder centavos: 10000 / 3 -> [3334, 3333, 3333]."""
+    base, resto = divmod(total_centavos, n)
+    return [base + (1 if i < resto else 0) for i in range(n)]
+
+
+def propina_total(subtotal_centavos: int, porcentaje: int) -> int:
+    """Porcentaje entero sobre el subtotal, redondeado hacia arriba en la mitad."""
+    return (subtotal_centavos * porcentaje + 50) // 100
