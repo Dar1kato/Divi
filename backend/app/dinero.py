@@ -1,8 +1,8 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 def a_centavos(monto: Decimal) -> int:
+    """'123.45' -> 12345 (int, para procesado)"""
     return int((monto * 100).to_integral_value(rounding=ROUND_HALF_UP))
-
 
 def a_pesos(centavos: int) -> str:
     """12345 -> '123.45' (texto, para que el front solo lo muestre)."""
