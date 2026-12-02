@@ -3,7 +3,7 @@ export function nuevoCliente(numero, monto, propina) {
         "id": Date.now(),
         "numero": numero,
         "monto": Number(monto),
-        "propina": Number(propina)
+        "pc_propina": Number(propina)
     }
 
     return newCliente
@@ -34,11 +34,4 @@ export function isFormValido(numero, monto, propina, setError) {
 
     setError("")
     return true
-}
-
-export function postClientes(clientes) {
-    //TODO: Conectar al Backend para enviar los datos de los clientes y guardarlos en la base de datos
-    console.log("Se han enviado los siguientes valores al backend")
-    console.log(clientes)
-    console.log("(Aquí el backend guarda a los clientes y procesa el monto final a pagar)")
 }

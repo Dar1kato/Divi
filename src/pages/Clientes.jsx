@@ -4,7 +4,6 @@ import { FormClientes } from "../components/Clientes/FormClientes"
 import { TableClientes } from "../components/Clientes/TableClientes"
 import { PageLayout } from "../components/PageLayout"
 import {
-    postClientes,
     nuevoCliente,
     borrarCliente,
 } from "../logic/clientes"
@@ -31,7 +30,6 @@ export default function Clientes({ clientes, setClientes }) {
             return
         }
 
-        postClientes(clientes)
         navigate("/confirmacion")
     }
 
