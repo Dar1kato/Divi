@@ -17,10 +17,12 @@
 - RF-02: El mesero debe poder abrir una cuenta asociada a un número de mesa y a su usuario.
 - RF-03: Solo un mesero autenticado puede ver y operar cuentas; no existe acceso público a ninguna cuenta.
 
-### Comensales
+### Clientes
 
-- RF-04: El mesero debe poder agregar de 1 a 20 comensales con nombre obligatorio y celular de 10 dígitos.
-- RF-05: El sistema debe evitar duplicados al guardar la lista de comensales repetidamente.
+- RF-04: El mesero debe poder agregar de 1 a 20 clientes.
+- RN-04: El mesero debe registrar obligatoriamente el numero telefónico y monto a pagar del cliente.
+- RN-20: El mesero debe registrar al menos dos clientes para continuar.
+- RF-05: El sistema debe evitar duplicados al guardar la lista de clientes repetidamente.
 - RF-06: Antes de confirmar, el resumen debe mostrar el nombre y el celular de cada comensal para que el mesero verifique los números.
 
 ### Propina

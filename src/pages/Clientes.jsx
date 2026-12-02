@@ -6,7 +6,7 @@ import { PageLayout } from "../components/PageLayout"
 import {
     postClientes,
     nuevoCliente,
-    borrarCliente
+    borrarCliente,
 } from "../logic/clientes"
 
 export default function Clientes({ clientes, setClientes }) {
@@ -14,10 +14,18 @@ export default function Clientes({ clientes, setClientes }) {
     const navigate = useNavigate()
 
     function handleGuardarCliente(numero, monto, propina) {
+        // Protección para RF-04
+        if (clientes.length + 1 > 20) {
+            setError("Exceso de clientes")
+            return
+        }
+
+        setError("")
         setClientes((clientesActuales) => [...clientesActuales, nuevoCliente(numero, monto, propina)])
     }
 
     function handleSiguiente() {
+        // Protección para RF-20
         if (clientes.length < 2) {
             setError("Se necesitan más de un cliente para continuar")
             return
@@ -28,6 +36,7 @@ export default function Clientes({ clientes, setClientes }) {
     }
 
     function handleEliminarCliente(numero) {
+        setError("")
         setClientes((clientesActuales) => borrarCliente(clientesActuales, numero))
     }
 
