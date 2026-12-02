@@ -7,9 +7,11 @@ import {
     nuevoCliente,
     borrarCliente,
 } from "../logic/clientes"
+import { enviarClientes } from "../services/api"
 
 export default function Clientes({ clientes, setClientes }) {
     const [error, setError] = useState("")
+    const [enviando, setEnviando] = useState(false)
     const navigate = useNavigate()
 
     function handleGuardarCliente(numero, monto, propina) {
@@ -23,13 +25,20 @@ export default function Clientes({ clientes, setClientes }) {
         setClientes((clientesActuales) => [...clientesActuales, nuevoCliente(numero, monto, propina)])
     }
 
-    function handleSiguiente() {
+    async function handleSiguiente() {
         // Protección para RF-20
         if (clientes.length < 2) {
             setError("Se necesitan más de un cliente para continuar")
             return
         }
 
+        try {
+            await enviarClientes(clientes)
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudo enviar la confirmación.")
+            setEnviando(false)
+            return
+        }
         navigate("/confirmacion")
     }
 
