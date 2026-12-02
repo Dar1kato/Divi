@@ -25,11 +25,11 @@
 
 ### Propina
 
-- RF-07: El sistema debe permitir definir un porcentaje de propina.
+- RF-07: El sistema debe permitir que cada comensal defina un porcentaje de propina individual entre 0% (incluido) y 100% (excluido) al registrar sus datos.
 
 ### Verificación y confirmación
 
-- RF-08: El sistema debe calcular el monto de cada comensal (consumo propio y propina).
+- RF-08: El sistema debe calcular el monto de cada comensal (consumo propio y propina individual).
 - RF-09: El sistema debe mostrar el total de la cuenta con y sin propina para verificar con el recibo.
 - RF-10: Al confirmar, la cuenta debe pasar a estado de cobro y bloquear cualquier edición.
 

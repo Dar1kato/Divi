@@ -6,14 +6,15 @@ import { PageLayout } from "../components/PageLayout"
 import {
     postClientes,
     nuevoCliente,
+    borrarCliente
 } from "../logic/clientes"
 
 export default function Clientes({ clientes, setClientes }) {
     const [error, setError] = useState("")
     const navigate = useNavigate()
 
-    function handleGuardarCliente(numero, monto) {
-        setClientes([...clientes, nuevoCliente(numero, monto) ])
+    function handleGuardarCliente(numero, monto, propina) {
+        setClientes((clientesActuales) => [...clientesActuales, nuevoCliente(numero, monto, propina)])
     }
 
     function handleSiguiente() {
@@ -22,13 +23,23 @@ export default function Clientes({ clientes, setClientes }) {
             return
         }
 
-        postClientes()
-        navigate("/propina")
+        postClientes(clientes)
+        navigate("/confirmacion")
     }
+
+    function handleEliminarCliente(numero) {
+        setClientes((clientesActuales) => borrarCliente(clientesActuales, numero))
+    }
+
     return (
         <PageLayout title="Agregar clientes">
             <FormClientes handleGuardarCliente={handleGuardarCliente} />
-            <TableClientes clientes={clientes} handleSiguiente={handleSiguiente} error={error}/>
+            <TableClientes
+                clientes={clientes}
+                handleEliminarCliente={handleEliminarCliente}
+                handleSiguiente={handleSiguiente}
+                error={error}
+            />
         </PageLayout>
     )
 }
