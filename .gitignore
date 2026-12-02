@@ -31,7 +31,7 @@ backend/data/
 
 # Environment
 .env 
-.venv/
+.venv
 
 # Cache
 __pycache__

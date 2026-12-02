@@ -31,4 +31,4 @@ Quedan fuera de los alcances del prototipo:
 ## Usuarios
 
 1. Cliente(s): El sujeto de cobro. Cada cliente debe recibir su cargo individualmente.
-2. Mesero(a): Encargado de realizar el multicobro. Operador principal de la plataforma.
+2. Operador(a): Encargado de realizar el multicobro. Operador principal de la plataforma.
