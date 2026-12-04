@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import {
     sumarCantidades,
 } from "../logic/confirmacion"
-import { enviarConfirmacion } from "../services/api"
+import { enviarClientes, enviarConfirmacion } from "../services/api"
 import { PageLayout } from "../components/PageLayout"
 
 export default function Confirmacion({ clientes }) {
@@ -16,6 +16,7 @@ export default function Confirmacion({ clientes }) {
         setEnviando(true)
 
         try {
+            await enviarClientes(clientes)
             await enviarConfirmacion(1)
         } catch (err) {
             setError(err instanceof Error ? err.message : "No se pudo enviar la confirmación.")
