@@ -1,7 +1,11 @@
-// En el celular "localhost" es el propio celular, por eso el valor por defecto
-// usa el mismo host desde el que se abrió la página (misma red local).
-const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000`
-const WS_URL = API_URL.replace(/^http/, 'ws')
+// Por defecto el front le habla al backend por su mismo origen (/api y /ws), y
+// Vite reenvía esas rutas al backend (ver vite.config.js). Así funciona igual en
+// localhost, en la red local y detrás de un túnel con un solo link público.
+// VITE_API_URL solo se necesita si el backend está desplegado en otro dominio.
+const API_URL = import.meta.env.VITE_API_URL || ''
+const WS_URL = API_URL
+  ? API_URL.replace(/^http/, 'ws')
+  : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
 
 async function pedir(ruta, { metodo = 'GET', cuerpo, token } = {}) {
   let response
