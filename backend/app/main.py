@@ -1,9 +1,12 @@
 import logging
 import os
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import db, sesiones
 from .dinero import a_centavos
@@ -29,6 +32,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api/salud")
+def salud():
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- sesión / QR
@@ -140,3 +148,25 @@ async def confirmar(
 
     await sesion.difundir()
     return sesion.snapshot()
+
+
+# ------------------------------------------------------------- front compilado
+# Si existe el build del front (npm run build -> carpeta dist), el backend lo sirve
+# también: una sola app, un solo puerto. En desarrollo (sin dist) no hace nada y el
+# front corre aparte con Vite. En Docker la carpeta está en /app/dist.
+_DIST = Path(os.environ.get("STATIC_DIR") or Path(__file__).resolve().parents[2] / "frontend" / "dist").resolve()
+
+if (_DIST / "index.html").is_file():
+    if (_DIST / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=_DIST / "assets"), name="assets")
+
+    # Debe ir al final: lo que no sea /api ni /ws ni un archivo real devuelve
+    # index.html, para que rutas como /unirse/<id> las resuelva React Router.
+    @app.get("/{ruta:path}", include_in_schema=False)
+    def front(ruta: str):
+        if ruta.startswith(("api/", "ws/")):
+            raise HTTPException(404, "Not Found")
+        archivo = (_DIST / ruta).resolve()
+        if ruta and archivo.is_file() and _DIST in archivo.parents:
+            return FileResponse(archivo)
+        return FileResponse(_DIST / "index.html")

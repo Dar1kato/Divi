@@ -1,0 +1,20 @@
+services:
+  divi:
+    build: .
+    ports:
+      - "8000:8000"
+    # DATABASE_URL (y lo demás) se lee del .env de la raíz; no va dentro de la imagen.
+    env_file: .env
+    restart: unless-stopped
+
+  # Link público opcional (para clientes con datos móviles, sin desplegar en un servidor):
+  #   docker compose --profile tunnel up -d --build
+  #   docker compose logs tunnel | grep trycloudflare.com
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://divi:8000
+    depends_on:
+      divi:
+        condition: service_healthy
+    profiles: ["tunnel"]
+    restart: unless-stopped
