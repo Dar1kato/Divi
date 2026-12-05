@@ -71,7 +71,6 @@ export default function Confirmacion() {
             </section>
             <section className="space-y-4">
                 <h2 className="text-lg font-medium">¿Es correcto?</h2>
-                <p className="text-xs text-slate-500">Esta lista se actualiza en vivo si alguien más se registra por el QR.</p>
                 {faltan && (
                     <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
                         Se necesitan al menos {sesion.min_clientes} clientes para confirmar.
