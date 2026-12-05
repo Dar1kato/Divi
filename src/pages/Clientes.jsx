@@ -56,7 +56,8 @@ export default function Clientes() {
             return
         }
 
-        navigate("/confirmacion")
+        postClientes(clientes)
+        navigate("/propina")
     }
 
     return (
