@@ -20,13 +20,15 @@ En este prototipo se busca desarrollar una plataforma web, donde se pueda realiz
 
 ## Alcance
 
-Este prototipo se limitará a realizar cobros automatizados mediante CoDi y la API de Pey a un numero no mayor de 30 clientes por mesa. El prototipo esta diseñado para ser operado por el responsable del cobro de un establecimiento.
+Este prototipo se limitará a realizar cobros automatizados mediante CoDi y la API de Pey a un numero no mayor de 20 clientes por mesa. El prototipo esta diseñado para ser operado por el responsable del cobro de un establecimiento, cobrando a una mesa donde todos los clientes cuentan con un registro a CoDi en cualquier aplicación bancaria autorizada.
 
 Quedan fuera de los alcances del prototipo:
 
 - Integración con sistemas de cobro para restaurantes existentes.
 - Uso de la pataforma por parte del usuario.
 - Creación de recibos fisicos (Cada operación genera un "ticket" de finalización, y se guarda en la base de datos de la aplicación).
+- Registro de empresas y login para operadores.
+- Despliegue final de la aplicación.
 
 ## Usuarios
 
