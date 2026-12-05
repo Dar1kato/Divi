@@ -1,4 +1,4 @@
-export function TableClientes({ clientes, handleSiguiente, error }) {
+export function TableClientes({ clientes, handleEliminarCliente, handleSiguiente, error }) {
     return (
         <>
             <div className="overflow-x-auto rounded-md border border-slate-200">
@@ -7,17 +7,35 @@ export function TableClientes({ clientes, handleSiguiente, error }) {
                         <tr>
                             <th className="px-4 py-3 font-semibold">Número</th>
                             <th className="px-4 py-3 font-semibold">Monto</th>
+                            <th className="px-4 py-3 font-semibold">Propina</th>
+                            <th className="px-4 py-3 font-semibold">Total</th>
+                            <th className="px-4 py-3 font-semibold"></th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                         {clientes.length > 0 ? clientes.map((cliente) => (
                             <tr key={cliente.id}>
-                                <td className="px-4 py-3">{cliente.numero}</td>
-                                <td className="px-4 py-3">{cliente.monto}</td>
+                                <td className="px-4 py-3">
+                                    {cliente.numero}
+                                    {cliente.origen === "qr" && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">QR</span>}
+                                </td>
+                                <td className="px-4 py-3 tabular-nums">${cliente.monto}</td>
+                                <td className="px-4 py-3 tabular-nums">{cliente.propina_pct}% (${cliente.propina})</td>
+                                <td className="px-4 py-3 font-medium tabular-nums">${cliente.total}</td>
+                                <td className="px-4 py-3">
+                                    <button
+                                        type="button"
+                                        className="rounded-md border border-red-700 px-3 py-1 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
+                                        onClick={() => handleEliminarCliente(cliente.id)}
+                                        aria-label={`Eliminar cliente ${cliente.numero}`}
+                                    >
+                                        X
+                                    </button>
+                                </td>
                             </tr>
                         )) : (
                             <tr>
-                                <td className="px-4 py-5 text-slate-500" colSpan="2">Aún no hay clientes registrados.</td>
+                                <td className="px-4 py-5 text-slate-500" colSpan="5">Aún no hay clientes registrados.</td>
                             </tr>
                         )}
                     </tbody>
