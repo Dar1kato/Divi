@@ -1,37 +1,18 @@
-export function nuevoCliente(numero, monto, propina) {
-    const newCliente = {
-        "id": Date.now(),
-        "numero": numero,
-        "monto": Number(monto),
-        "pc_propina": Number(propina)
-    }
+export const PROPINAS_RAPIDAS = [0, 10, 15, 20]
 
-    return newCliente
-}
+// Hasta 7 enteros y 2 decimales (el backend rechaza más de eso).
+const MONTO_RE = /^\d{1,7}(\.\d{1,2})?$/
 
-export function borrarCliente(clientes, numero) {
-    return clientes.filter((cliente) => {
-        return cliente.numero !== numero
-    })
-}
-
-export function isFormValido(numero, monto, propina, setError) {
+export function validarCliente({ numero, monto, propina }) {
     if (numero.trim().length !== 10) {
-        setError("Número inválido: debe tener exactamente 10 caracteres.")
-        return false
+        return "Número inválido: debe tener exactamente 10 dígitos."
     }
-    const montoNumerico = Number(monto)
-    if (!Number.isFinite(montoNumerico) || montoNumerico <= 0) {
-        setError("Monto inválido: debe ser un número mayor que cero.")
-        return false
+    if (!MONTO_RE.test(monto.trim()) || Number(monto) <= 0) {
+        return "Monto inválido: debe ser mayor que cero y tener máximo 2 decimales."
     }
-
-    const propinaNumerica = propina.trim().length === 0 ? 0 : Number(propina)
-    if (!Number.isFinite(propinaNumerica) || propinaNumerica < 0 || propinaNumerica >= 100) {
-        setError("Propina inválida: debe ser un porcentaje mayor o igual a 0 y menor que 100.")
-        return false
+    const propinaTexto = String(propina).trim()
+    if (propinaTexto !== "" && !/^\d{1,2}$/.test(propinaTexto)) {
+        return "Propina inválida: debe ser un porcentaje entero de 0 a 99."
     }
-
-    setError("")
-    return true
+    return ""
 }
