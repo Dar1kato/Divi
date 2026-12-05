@@ -7,25 +7,52 @@ on:
     branches: [main, dev]
 
 jobs:
-  verificar:
+  frontend:
+    name: Frontend (Lint & Build)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
 
     steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Instalar dependencias
         run: npm ci
-        working-directory: frontend
 
-      - name: Revisar código
+      - name: Revisar código (ESLint)
         run: npm run lint
-        working-directory: frontend
 
-      - name: Compilar aplicación
+      - name: Compilar aplicación (Vite)
         run: npm run build
-        working-directory: frontend
+
+  backend:
+    name: Backend (FastAPI & uv)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Instalar dependencias de Python
+        run: uv sync --frozen
+
+      - name: Verificar sintaxis e importaciones de la app
+        run: uv run python -c "import app.main"
