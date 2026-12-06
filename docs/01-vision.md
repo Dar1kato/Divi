@@ -29,6 +29,7 @@ Quedan fuera de los alcances del prototipo:
 - Creación de recibos fisicos (Cada operación genera un "ticket" de finalización, y se guarda en la base de datos de la aplicación).
 - Registro de empresas y login para operadores.
 - Despliegue final de la aplicación.
+- Pagos divididos entre clientes de CoDi (desde DiVi) y clientes con otros métodos de pago.
 
 ## Usuarios
 
