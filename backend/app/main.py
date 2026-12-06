@@ -133,16 +133,17 @@ async def confirmar(
             raise HTTPException(422, f"Se necesitan al menos {sesiones.MIN_CLIENTES} comensales")
 
         filas = [
-            db.ClienteFila(c.numero, c.monto_centavos, c.propina_centavos)
+            db.ClienteFila(c.numero, c.monto_centavos, c.pc_propina, c.propina_centavos)
             for c in sesion.clientes.values()
         ]
         try:
-            sesion.cuenta_id = await run_in_threadpool(
-                db.crear_cuenta, filas, sesion.propina_pct_cuenta()
-            )
+            cuenta_id, ids = await run_in_threadpool(db.crear_cuenta, filas)
         except Exception:
             logger.exception("Error al guardar la cuenta en la base de datos")
             raise HTTPException(503, "No se pudo guardar la cuenta. Intenta de nuevo.")
+        sesion.cuenta_id = cuenta_id
+        for c in sesion.clientes.values():
+            c.db_id = ids[c.numero]
         sesion.version += 1
         logger.info("Cuenta %s creada con %s clientes", sesion.cuenta_id, len(filas))
 

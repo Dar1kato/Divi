@@ -10,11 +10,10 @@ def cliente(monkeypatch):
     sesiones._SESIONES.clear()
     guardado = {}
 
-    def falso_crear_cuenta(filas, propina_pct):
+    def falso_crear_cuenta(filas):
         guardado["filas"] = filas
-        guardado["propina_pct"] = propina_pct
         guardado["llamadas"] = guardado.get("llamadas", 0) + 1
-        return 42
+        return 42, {f.numero: 100 + i for i, f in enumerate(filas)}
 
     monkeypatch.setattr(db, "crear_cuenta", falso_crear_cuenta)
     c = TestClient(app)
@@ -62,13 +61,14 @@ def test_flujo_completo_qr_a_base_de_datos(cliente):
         assert ws.receive_json()["estado"] == "confirmada"
 
     filas = cliente.guardado["filas"]
-    assert [(f.numero, f.monto_centavos, f.propina_centavos) for f in filas] == [
-        ("2221111111", 10000, 1000),
-        ("2222222222", 5000, 0),
-        ("2223333333", 2000, 300),
+    assert [(f.numero, f.monto_centavos, f.propina_pct, f.propina_centavos) for f in filas] == [
+        ("2221111111", 10000, 10, 1000),
+        ("2222222222", 5000, 0, 0),
+        ("2223333333", 2000, 15, 300),
     ]
-    # propina efectiva: 1300 / 17000 = 7.6% -> 8
-    assert cliente.guardado["propina_pct"] == 8
+    # cada cliente conoce su id en la base de datos y arranca en 'pendiente'
+    assert [c.db_id for c in sesiones.obtener(sid).clientes.values()] == [100, 101, 102]
+    assert all(c["estado_pago"] == "pendiente" for c in r.json()["clientes"])
 
 
 def test_confirmar_dos_veces_guarda_una_sola_vez(cliente):
@@ -131,6 +131,15 @@ def test_error_de_base_de_datos_no_deja_la_cuenta_confirmada(cliente, monkeypatc
 def test_validaciones_del_qr(cliente, cuerpo):
     sid, _ = nueva_sesion(cliente)
     assert cliente.post(f"/api/sesiones/{sid}/clientes", json=cuerpo).status_code == 422
+
+
+def test_total_por_comensal_no_puede_pasar_el_tope_de_pey(cliente):
+    sid, _ = nueva_sesion(cliente)
+    # 999,999.00 + 10% de propina = 1,099,998.90 > 1,000,000
+    r = cliente.post(f"/api/sesiones/{sid}/clientes", json=qr(monto="999999.00", pc=10))
+    assert r.status_code == 422
+    # sin propina, 999,999.00 sí cabe
+    assert cliente.post(f"/api/sesiones/{sid}/clientes", json=qr(monto="999999.00", pc=0)).status_code == 201
 
 
 def test_numero_duplicado_y_limite(cliente):
