@@ -1,15 +1,66 @@
 # Modelado de Datos
 
-## Cuenta
+## Schemas
 
-### Tabla en base de datos
+### ClienteIn
 
-| ID | Estado | Creada_en |
-| --- | --- | --- |
-| Bigint Primary Key | Text ('capturado', 'cobrando', 'cerrada') | Timestamptz |
+```json
+{
+    nombre: str,
+    monto: Decimal,
+    pc_propina: int
+}
+```
 
-## Cliente
+### ClienteCaptura
 
-| ID | Cuenta_id | Numero | Monto_centavos | Propina_pc | Propina_centavos | Estado_pago |
+```Json
+{
+    id: str,
+    numero: str,
+    monto_centavos: int,
+    pc_propina: int,
+    origen: str, // QR o Captura
+    db_int: int,
+    estado_pago: str // defaul "Pendiente"
+}
+```
+
+### ClienteQr
+
+```json
+{
+    numero_confirmacion: str
+}
+```
+
+### ConfirmarIn
+
+```json
+{
+    version: int
+}
+```
+
+## Tablas PostgreSQL
+
+### cliente
+
+| id | cuenta_id | numero | monto_centavos | propina_pct | propina_centavos | estado_pago |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bigint Primay Key | Foreing key (Cuenta.ID) | Text | int (int > 0) | decimal (0 <= x < 100) | int (int >= 0) | Text ('pendiente', 'cobro_enviado', 'pagado') |
+| Primary Key int8 | Foreign Key | text | int4 | int2 | int4 | text |
+| ID del cliente | Relacion a la cuenta a la que pertenece el cliente | Numero de telefono del cliente | Monto (centavos de pesos mexicanos (mxn)) a pagar | Porcentaje de propina (%) a agregar | Monto (centavos de pesos mexicanos (mxn)) de propina a agregar a la cuenta | Estado de la transacción ("") |
+
+### cobro
+
+| id | cliente_id | estado | monto_centavos | concepto | num_ref | pey_transaction_id | codi_id |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Primary Key int8 | Foreign Key | text | int4 | text | text | text | text |
+| ID del cobro | Relacion al cliente al que pertenece el cobro | Estado de la transacción ("") | Monto (centavos de pesos mexicanos (mxn)) a pagar | Concepto de la transacción | Numero de referencia de la transacción | ID de transacción Pey | ID del cobro CoDi |
+
+## cuenta
+
+| id | estado | creada_en | cerrada_en |
+| --- | --- | --- | --- |
+| Primary Key int8 | text | timeStamp | timeStamp |
+| ID de la cuenta | Estado general del cobro a la cuenta | Fecha y hora de creación | Fecha y hora de cierre |
