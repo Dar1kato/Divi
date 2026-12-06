@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, sesiones
+from app import cobros, db, sesiones
 from app.main import app
 
 
@@ -15,7 +15,11 @@ def cliente(monkeypatch):
         guardado["llamadas"] = guardado.get("llamadas", 0) + 1
         return 42, {f.numero: 100 + i for i, f in enumerate(filas)}
 
+    async def sin_cobros(sesion):  # estas pruebas no ejercitan el cobro con Pey (ver test_cobros.py)
+        pass
+
     monkeypatch.setattr(db, "crear_cuenta", falso_crear_cuenta)
+    monkeypatch.setattr(cobros, "cobrar_cuenta", sin_cobros)
     c = TestClient(app)
     c.guardado = guardado
     return c
