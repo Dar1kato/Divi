@@ -20,8 +20,6 @@ DiVi organiza el multicobro desde una sola cuenta: cada persona registra su part
 4. El operador revisa el resumen y confirma la cuenta.
 5. La cuenta y sus comensales se guardan en la base de datos.
 
-![Flujo de DiVi](docs/diagramas/DiVi_Diagrama_Flujo.png)
-
 ## Lo que ya puedes probar
 
 - Registro de comensales por QR o captura manual.
