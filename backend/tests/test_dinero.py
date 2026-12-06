@@ -26,10 +26,3 @@ def test_propina_total_redondea_mitad_hacia_arriba():
     assert dinero.propina_total(10000, 10) == 1000
     assert dinero.propina_total(1050, 10) == 105
     assert dinero.propina_total(1005, 10) == 101  # 100.5 -> 101
-
-
-def test_porcentaje_efectivo():
-    assert dinero.porcentaje_efectivo(1000, 10000) == 10
-    assert dinero.porcentaje_efectivo(0, 10000) == 0
-    assert dinero.porcentaje_efectivo(0, 0) == 0
-    assert dinero.porcentaje_efectivo(1500, 10000) == 15

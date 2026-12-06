@@ -1,5 +1,8 @@
 from decimal import Decimal, ROUND_HALF_UP
 
+# Pey acepta cobros de hasta $1,000,000 (monto + propina de un comensal).
+MAX_COBRO_CENTAVOS = 100_000_000
+
 
 def a_centavos(monto: Decimal) -> int:
     """'123.45' -> 12345 (int, para procesado)"""
@@ -24,10 +27,3 @@ def repartir(total_centavos: int, n: int) -> list[int]:
 def propina_total(subtotal_centavos: int, porcentaje: int) -> int:
     """Porcentaje entero sobre el subtotal, redondeado hacia arriba en la mitad."""
     return (subtotal_centavos * porcentaje + 50) // 100
-
-
-def porcentaje_efectivo(propina_centavos: int, monto_centavos: int) -> int:
-    """Propina global como % entero del consumo (redondeo a la mitad hacia arriba)."""
-    if monto_centavos <= 0:
-        return 0
-    return (propina_centavos * 200 + monto_centavos) // (2 * monto_centavos)
