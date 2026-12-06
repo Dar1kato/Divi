@@ -1,0 +1,14 @@
+.git
+.github
+**/node_modules
+**/dist
+backend/.venv
+backend/tests
+**/__pycache__
+.pytest_cache
+# Secretos: se pasan al contenedor en ejecución, nunca dentro de la imagen.
+.env
+.env.*
+!.env.example
+docs
+README.md

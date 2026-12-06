@@ -30,6 +30,8 @@ class ClienteCaptura:
     monto_centavos: int
     pc_propina: int
     origen: str  # "qr" | "operador"
+    db_id: int | None = None  # id en la tabla cliente, una vez confirmada la cuenta
+    estado_pago: str = "pendiente"  # espejo de cliente.estado_pago, para mostrarlo en vivo
 
     @property
     def propina_centavos(self) -> int:
@@ -45,6 +47,7 @@ class ClienteCaptura:
             "propina": dinero.a_pesos(self.propina_centavos),
             "total": dinero.a_pesos(self.monto_centavos + self.propina_centavos),
             "origen": self.origen,
+            "estado_pago": self.estado_pago,
         }
 
 
@@ -70,6 +73,8 @@ class Sesion:
             raise HTTPException(409, "Ese número ya está registrado en esta cuenta")
         if len(self.clientes) >= MAX_CLIENTES:
             raise HTTPException(409, f"La cuenta ya tiene el máximo de {MAX_CLIENTES} comensales")
+        if monto_centavos + dinero.propina_total(monto_centavos, pc_propina) > dinero.MAX_COBRO_CENTAVOS:
+            raise HTTPException(422, "El total a cobrar por comensal no puede pasar de $1,000,000.00")
         cliente = ClienteCaptura(uuid.uuid4().hex[:12], numero, monto_centavos, pc_propina, origen)
         self.clientes[cliente.id] = cliente
         self.version += 1
@@ -81,13 +86,6 @@ class Sesion:
         if self.clientes.pop(cliente_id, None) is None:
             raise HTTPException(404, "Cliente no encontrado")
         self.version += 1
-
-    def propina_pct_cuenta(self) -> int:
-        """Valor para cuenta.propina_pct: % efectivo de propina sobre toda la cuenta."""
-        cs = self.clientes.values()
-        return dinero.porcentaje_efectivo(
-            sum(c.propina_centavos for c in cs), sum(c.monto_centavos for c in cs)
-        )
 
     def snapshot(self) -> dict:
         cs = list(self.clientes.values())

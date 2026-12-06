@@ -2,26 +2,19 @@
 
 ## Historias de usuario
 
-- **HU-01:** Como operador quiero iniciar sesión a DiVi, para asegurar que cuento con el permiso de mi organización para realizar cobros con la plataforma.
-- **HU-02:** Como operador quiero registrar a los comensales de una mesa en una sola cuenta, para realizar un cobro general de la mesa en unos simples pasos.
-- **HU-03:** Como cliente quiero una confirmación de la operación bancaria que esta a punto de realizarse, para tener certeza de que la misma es correcta.
+- **HU-01:** Como operador quiero registrar a los comensales de una mesa en una sola cuenta, para realizar un cobro general de la mesa en unos simples pasos.
+- **HU-02:** Como operador quiero permitir a los clientes registrar su propia información, para agilizar el proceso del cobro de la cuenta.
+- **HU-03:** Como cliente quiero una notificación de cobro desde mi cuenta bancaria, para asegurar la validez de la transacción.
 - **HU-04:** Como operador quiero verificar la operación antes de confirmarla, para asegurar que no haya errores en el cobro.
-- **HU-05:** Como cliente quiero una notificación push a mi celular, para facilitar el proceso de realizar el pago.
 - **HU-06:** Como operador quiero confirmación visual de los cobros pendientes y ya realizados, para indicar al cliente cuando se haya terminado la transacción.
 
 ## Requisitos funcionales
 
-### Acceso y cuenta
-
-- RF-01: El sistema debe permitir al mesero iniciar sesión con un PIN personal.
-- RF-02: El mesero debe poder abrir una cuenta asociada a un número de mesa y a su usuario.
-- RF-03: Solo un mesero autenticado puede ver y operar cuentas; no existe acceso público a ninguna cuenta.
-
 ### Clientes
 
-- RF-04: El mesero debe poder agregar de 1 a 20 clientes.
-- RN-04: El mesero debe registrar obligatoriamente el numero telefónico y monto a pagar del cliente.
-- RN-20: El mesero debe registrar al menos dos clientes para continuar.
+- RF-04: El operador debe poder agregar de 1 a 20 clientes.
+- RN-04: El operador debe registrar obligatoriamente el numero telefónico y monto a pagar del cliente.
+- RN-20: El operador debe registrar al menos dos clientes para continuar.
 - RF-05: El sistema debe evitar duplicados al guardar la lista de clientes repetidamente.
 - RF-06: Antes de confirmar, el resumen debe mostrar el nombre y el celular de cada comensal para que el mesero verifique los números.
 
@@ -68,5 +61,4 @@
 - RN-04: Cada parte tiene una clave de idempotencia única, de modo que un reintento no crea un segundo cobro.
 - RN-05: El frontend nunca es fuente de verdad del dinero; los montos oficiales los calcula el backend.
 - RN-06: Solo el mesero autenticado opera cuentas; ninguna acción de captura o cobro es pública.
-- RN-07: Una parte marcada como pagada fuera del sistema no genera cobro CoDi y queda en la bitácora.
 - RN-08: Todo comensal con cobro CoDi debe tener CoDi habilitado; si no lo tiene, su parte se cobra fuera del sistema.
