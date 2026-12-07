@@ -121,9 +121,7 @@ export default function Cobros() {
                 {hayReintentables && (
                     <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2" onClick={handleReintentar}>Reintentar cobros fallidos</button>
                 )}
-                {pagados === sesion.cliente.length && (
-                    <button className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2" onClick={handleNuevaCuenta}>Nueva cuenta</button>
-                )}
+                <button disabled={pagados !== sesion.clientes.length} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:hover:bg-slate-100" onClick={handleNuevaCuenta}>Nueva cuenta</button>
                 
             </div>
         </PageLayout>

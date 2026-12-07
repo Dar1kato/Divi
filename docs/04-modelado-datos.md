@@ -53,14 +53,14 @@
 
 ### cobro
 
-| id | cliente_id | estado | monto_centavos | concepto | num_ref | pey_transaction_id | codi_id |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Primary Key int8 | Foreign Key | text | int4 | text | text | text | text |
-| ID del cobro | Relacion al cliente al que pertenece el cobro | Estado de la transacción ("") | Monto (centavos de pesos mexicanos (mxn)) a pagar | Concepto de la transacción | Numero de referencia de la transacción | ID de transacción Pey | ID del cobro CoDi |
+| id | cliente_id | estado | monto_centavos | concepto | num_ref | pey_transaction_id | codi_id | expira_en | pagado_en | error | creado_en |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Primary Key int8 | Foreign Key | text | int4 | text | text | text | text | timestamptz | timestamptz | text | timestamptz |
+| ID del cobro | Relacion al cliente al que pertenece el cobro | Estado de la transacción ("") | Monto (centavos de pesos mexicanos (mxn)) a pagar | Concepto de la transacción | Numero de referencia de la transacción | ID de transacción Pey | ID del cobro CoDi | Fecha y hora de expiración | Fecha y hora de cobro | Código de error en el proceso | Fecha y hora de creación del cobro |
 
 ## cuenta
 
 | id | estado | creada_en | cerrada_en |
 | --- | --- | --- | --- |
-| Primary Key int8 | text | timeStamp | timeStamp |
+| Primary Key int8 | text | timestamptz | timestamptz |
 | ID de la cuenta | Estado general del cobro a la cuenta | Fecha y hora de creación | Fecha y hora de cierre |
