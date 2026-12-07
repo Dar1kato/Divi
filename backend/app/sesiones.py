@@ -32,6 +32,8 @@ class ClienteCaptura:
     origen: str  # "qr" | "operador"
     db_id: int | None = None  # id en la tabla cliente, una vez confirmada la cuenta
     estado_pago: str = "pendiente"  # espejo de cliente.estado_pago, para mostrarlo en vivo
+    error: str | None = None  # motivo legible si el cobro falló
+    expira_en: str | None = None  # ISO 8601: cuándo vence el cobro enviado
 
     @property
     def propina_centavos(self) -> int:
@@ -48,6 +50,8 @@ class ClienteCaptura:
             "total": dinero.a_pesos(self.monto_centavos + self.propina_centavos),
             "origen": self.origen,
             "estado_pago": self.estado_pago,
+            "error": self.error,
+            "expira_en": self.expira_en,
         }
 
 

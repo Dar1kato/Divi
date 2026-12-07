@@ -10,7 +10,7 @@ Cuando varias personas comparten mesa, cobrar por separado puede significar cál
 
 ## La propuesta
 
-DiVi organiza el multicobro desde una sola cuenta: cada persona registra su parte, el operador revisa los importes y la plataforma prepara el flujo para cobrar individualmente mediante CoDi y Pey.
+DiVi organiza el multicobro desde una sola cuenta: cada persona registra su parte, el operador revisa los importes y la plataforma prepara el flujo para cobrar individualmente mediante CoDi y la API de Pey.
 
 ## ¿Cómo funciona?
 

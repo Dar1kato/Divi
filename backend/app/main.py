@@ -2,13 +2,13 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, sesiones
+from . import cobros, db, sesiones
 from .dinero import a_centavos
 from .schemas import ClienteIn, ClienteQR, ConfirmarIn
 
@@ -119,9 +119,11 @@ async def ws_operador(ws: WebSocket, sesion_id: str, t: str = ""):
 async def confirmar(
     sesion_id: str,
     datos: ConfirmarIn,
+    tareas: BackgroundTasks,
     x_operador_token: str | None = Header(default=None),
 ):
-    """Confirma la cuenta: la guarda en Supabase (cuenta + clientes) en una transacción."""
+    """Confirma la cuenta: la guarda en Supabase (cuenta + clientes) en una transacción
+    y empieza a cobrar a cada cliente en segundo plano (el avance llega por el WebSocket)."""
     sesion = sesiones.requerir_operador(sesion_id, x_operador_token)
 
     async with sesion.lock:  # evita doble escritura por doble clic / reintento
@@ -148,7 +150,23 @@ async def confirmar(
         logger.info("Cuenta %s creada con %s clientes", sesion.cuenta_id, len(filas))
 
     await sesion.difundir()
+    tareas.add_task(cobros.cobrar_cuenta, sesion)
     return sesion.snapshot()
+
+
+@app.post("/api/sesiones/{sesion_id}/cobros/reintentar")
+async def reintentar_cobros(
+    sesion_id: str,
+    tareas: BackgroundTasks,
+    x_operador_token: str | None = Header(default=None),
+):
+    """Vuelve a cobrar a quienes fallaron o vencieron. Nunca a quien ya pagó o tiene un
+    cobro en curso (lo garantiza la base de datos)."""
+    sesion = sesiones.requerir_operador(sesion_id, x_operador_token)
+    if not sesion.confirmada:
+        raise HTTPException(409, "La cuenta aún no está confirmada")
+    tareas.add_task(cobros.cobrar_cuenta, sesion)
+    return {"ok": True}
 
 
 # ------------------------------------------------------------- front compilado
