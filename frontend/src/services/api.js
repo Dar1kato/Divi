@@ -70,5 +70,8 @@ export const confirmarSesion = (sesionId, token, version) =>
 export const reintentarCobros = (sesionId, token) =>
   pedir(`/api/sesiones/${sesionId}/cobros/reintentar`, { metodo: 'POST', token })
 
+export const verificarPagos = (sesionId, token) =>
+  pedir(`/api/sesiones/${sesionId}/cobros/verificar`, { metodo: 'POST', token })
+
 export const urlSocket = (sesionId, token) =>
   `${WS_URL}/ws/sesiones/${sesionId}?t=${encodeURIComponent(token)}`

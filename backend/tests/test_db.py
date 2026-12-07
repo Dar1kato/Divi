@@ -128,29 +128,50 @@ def test_pago_idempotente_y_cierra_la_cuenta_al_pagar_todos(url):
     assert consulta(url, "select estado, cerrada_en is not null from cuenta") == [("cerrada", True)]
 
 
-def test_pago_con_monto_distinto_no_se_registra(url):
-    _, c1, _ = cuenta_de_dos(url)
-    cobrar(c1, "TX1")
-    with pytest.raises(ValueError):
-        db.marcar_cobro_pagado("TX1", AHORA(), 999)
-    assert consulta(url, "select estado from cobro") == [("enviado",)]
-
-
-def test_expiran_los_vencidos_y_un_pago_tardio_se_acepta(url):
+def test_pago_de_menos_no_se_registra_pero_de_mas_si(url):
     _, c1, c2 = cuenta_de_dos(url)
+    cobrar(c1, "TX1")
+    cobrar(c2, "TX2")
+    with pytest.raises(ValueError):
+        db.marcar_cobro_pagado("TX1", AHORA(), 10999)  # debía 11000
+    assert consulta(url, "select estado from cobro where pey_transaction_id = 'TX1'") == [("enviado",)]
+    assert db.marcar_cobro_pagado("TX2", AHORA(), 5250).cliente_id == c2  # pagó 52.50 de 50.00
+
+
+def test_cobros_enviados_y_vencidos_solo_leen(url):
+    cuenta_id, c1, c2 = cuenta_de_dos(url)
     cobrar(c1, "TX1", minutos=-1)  # ya venció
     cobrar(c2, "TX2", minutos=6)  # sigue vigente
 
-    assert [x[0] for x in db.expirar_cobros_vencidos()] == [c1]
+    assert [(c.cliente_id, c.pey_transaction_id, c.monto_centavos, c.cuenta_id)
+            for c in db.cobros_enviados()] == [(c1, "TX1", 11000, cuenta_id), (c2, "TX2", 5000, cuenta_id)]
+    assert [c.pey_transaction_id for c in db.cobros_enviados(vencidos=True)] == ["TX1"]
+    assert db.cobros_enviados(cuenta_id=cuenta_id + 99) == []
+    assert consulta(url, "select count(*) from cobro where estado = 'enviado'") == [(2,)]  # nada cambió
+
+
+def test_expirar_un_cobro_y_aceptar_un_pago_tardio(url):
+    cuenta_id, c1, c2 = cuenta_de_dos(url)
+    cobrar(c1, "TX1", minutos=-1)
+    cobrar(c2, "TX2")
+    (vencido,) = db.cobros_enviados(vencidos=True)
+
+    assert db.marcar_cobro_expirado(vencido.cobro_id) == (c1, cuenta_id)
+    assert db.marcar_cobro_expirado(vencido.cobro_id) is None  # ya no estaba 'enviado'
     assert consulta(url, "select id, estado_pago from cliente order by id") == [
         (c1, "expirado"), (c2, "cobro_enviado")]
-    assert db.expirar_cobros_vencidos() == []  # ya no hay más
 
     assert db.iniciar_cobro(c1, "x", "1") is not None  # un expirado se puede reintentar
+    consulta(url, "select 1")
+    assert db.marcar_cobro_pagado("TX1", AHORA(), 11000).cliente_id == c1  # el pago del cobro viejo llegó tarde
 
-    # ... pero si pagó tarde por el cobro viejo, TX1 se registra igual
-    p = db.marcar_cobro_pagado("TX1", AHORA(), 11000)
-    assert p.cliente_id == c1
+
+def test_un_cobro_pagado_ya_no_se_puede_expirar(url):
+    _, c1, _ = cuenta_de_dos(url)
+    cobro = cobrar(c1, "TX1", minutos=-1)
+    db.marcar_cobro_pagado("TX1", AHORA(), 11000)
+    assert db.marcar_cobro_expirado(cobro.id) is None
+    assert consulta(url, "select estado_pago from cliente where id = %s", c1) == [("pagado",)]
 
 
 def test_cuenta_cerrada_no_permite_cobrar(url):

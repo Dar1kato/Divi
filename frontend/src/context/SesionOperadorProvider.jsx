@@ -6,6 +6,7 @@ import {
   eliminarCliente,
   reintentarCobros,
   urlSocket,
+  verificarPagos,
 } from '../services/api'
 import { SesionOperadorContext } from './sesionOperadorContext'
 
@@ -106,6 +107,7 @@ export function SesionOperadorProvider({ children }) {
   }
 
   const reintentar = () => reintentarCobros(cred.id, cred.token)
+  const verificar = () => verificarPagos(cred.id, cred.token)
 
   return (
     <SesionOperadorContext.Provider
@@ -119,6 +121,7 @@ export function SesionOperadorProvider({ children }) {
         quitarCliente,
         confirmar,
         reintentarCobros: reintentar,
+        verificarPagos: verificar,
       }}
     >
       {children}

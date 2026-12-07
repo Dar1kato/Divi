@@ -1,28 +1,36 @@
-"""Cliente de la API de Pey para pedir cobros push de CoDi (POST /codi/pn).
+"""Cliente de la API de Pey (CoDi): pedir cobros push, consultar su estado y verificar webhooks.
 
 Dos modos, según PEY_MODO en el .env:
   - "simulado" (por defecto): NO llama a Pey ni cobra nada. Para desarrollar y
     hacer demos. Un teléfono que termine en 9999 simula un error de Pey, y uno
-    que termine en 8888 simula el límite de llamadas.
+    que termine en 8888 simula el límite de llamadas. Además:
+      PEY_SIMULADO_PAGA_EN=<segundos>   los cobros se "pagan" solos tras ese tiempo
+                                        (salvo teléfonos que terminen en 0000)
+      PEY_SIMULADO_EXPIRA_EN=<segundos> vigencia corta, para probar vencimientos
   - "real": llama a Pey con PEY_API_KEY. ¡Cobra de verdad! Prueba con $0.01.
 
-Otras variables: PEY_BASE_URL (por defecto https://api.pey.mx) y, opcional,
-PEY_BANK_ACCOUNT_ID (cuenta que recibe el pago; sin ella, la ligada a tu API key).
+Otras variables: PEY_BASE_URL (por defecto https://api.pey.mx), PEY_WEBHOOK_SECRET
+(el whsec_... que da el portal de Pey) y, opcional, PEY_BANK_ACCOUNT_ID.
 """
 
 import asyncio
+import logging
 import os
 import random
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
+from standardwebhooks.webhooks import Webhook, WebhookVerificationError
 
-from .dinero import MAX_COBRO_CENTAVOS
+from .dinero import MAX_COBRO_CENTAVOS, a_centavos
+
+logger = logging.getLogger("divi")
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -49,8 +57,15 @@ class CobroPey:
     codi_id: str | None  # folio CoDi de Banxico
 
 
+@dataclass(frozen=True)
+class TransaccionPey:
+    estado: str  # "PENDING" | "PAID"
+    monto_centavos: int | None  # solo si Pey lo informó
+    pagado_en: datetime | None  # solo si ya está pagada
+
+
 class CodiError(Exception):
-    """Pey no aceptó el cobro (o no pudimos saberlo)."""
+    """Pey no aceptó la solicitud (o no pudimos saberlo)."""
 
     def __init__(self, mensaje, *, tipo="ERROR", request_id=None, status=None, incierto=False):
         super().__init__(mensaje)
@@ -76,11 +91,93 @@ class CodiError(Exception):
         return texto
 
 
+class WebhookInvalido(Exception):
+    """El webhook no trae una firma válida de Pey."""
+
+
 def _modo() -> str:
     modo = os.environ.get("PEY_MODO", "simulado").strip().lower()
     if modo not in ("real", "simulado"):
         raise RuntimeError("PEY_MODO debe ser 'real' o 'simulado'")
     return modo
+
+
+def _segundos(nombre: str) -> float | None:
+    try:
+        valor = float(os.environ.get(nombre, ""))
+    except ValueError:
+        return None
+    return valor if valor >= 0 else None
+
+
+def vigencia_segundos() -> float:
+    """Cuánto dura un cobro enviado. En modo simulado se puede acortar para probar vencimientos."""
+    if _modo() == "simulado":
+        corto = _segundos("PEY_SIMULADO_EXPIRA_EN")
+        if corto is not None:
+            return corto
+    return EXPIRACION_MIN
+
+
+def simulado_paga_en(numero: str) -> float | None:
+    """Segundos tras los que el simulador 'paga' este cobro; None si no lo paga."""
+    if _modo() != "simulado" or numero.endswith("0000"):
+        return None
+    return _segundos("PEY_SIMULADO_PAGA_EN")
+
+
+# ------------------------------------------------------------------ HTTP
+
+
+def _credenciales() -> tuple[str, str]:
+    api_key = os.environ.get("PEY_API_KEY")
+    if not api_key:
+        raise RuntimeError("Falta PEY_API_KEY en el .env (o usa PEY_MODO=simulado)")
+    return os.environ.get("PEY_BASE_URL", "https://api.pey.mx").rstrip("/"), api_key
+
+
+async def _llamar(metodo: str, ruta: str, cuerpo: dict | None = None) -> tuple[httpx.Response, dict]:
+    """Llama a Pey. Devuelve la respuesta y su JSON (o {} si no es JSON)."""
+    base, api_key = _credenciales()
+    try:
+        async with httpx.AsyncClient(
+            transport=_TRANSPORT, timeout=httpx.Timeout(15.0, connect=5.0)
+        ) as http:
+            r = await http.request(
+                metodo,
+                f"{base}{ruta}",
+                json=cuerpo,
+                headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+            )
+    except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
+        # Nunca llegó a Pey: es seguro reintentar.
+        raise CodiError("No se pudo conectar con Pey", tipo="RED") from e
+    except httpx.HTTPError as e:
+        # Se envió pero no hubo respuesta: Pey pudo haber hecho lo que se le pidió.
+        raise CodiError(
+            f"Sin respuesta de Pey ({type(e).__name__})", tipo="TIMEOUT", incierto=True
+        ) from e
+
+    try:
+        datos = r.json()
+    except ValueError:
+        datos = {}
+    return r, datos if isinstance(datos, dict) else {}
+
+
+def _error_de(r: httpx.Response, datos: dict) -> CodiError:
+    error = datos.get("error") if isinstance(datos.get("error"), dict) else {}
+    return CodiError(
+        error.get("message") or f"Respuesta inesperada de Pey (HTTP {r.status_code})",
+        tipo=error.get("type") or f"HTTP_{r.status_code}",
+        request_id=error.get("requestId"),
+        status=r.status_code,
+        # 503 = mantenimiento: seguro que no se creó. Otros 5xx (o un 200 raro): quién sabe.
+        incierto=(r.status_code >= 500 and r.status_code != 503) or r.status_code == 200,
+    )
+
+
+# --------------------------------------------------------------- cobros
 
 
 async def generar_notificacion_push(
@@ -107,11 +204,6 @@ async def generar_notificacion_push(
     if _modo() == "simulado":
         return await _simular(numero)
 
-    api_key = os.environ.get("PEY_API_KEY")
-    if not api_key:
-        raise RuntimeError("Falta PEY_API_KEY en el .env (o usa PEY_MODO=simulado)")
-    base = os.environ.get("PEY_BASE_URL", "https://api.pey.mx").rstrip("/")
-
     cuerpo = {
         "amount": float(Decimal(monto_centavos) / 100),
         "phoneNumber": numero,
@@ -124,42 +216,32 @@ async def generar_notificacion_push(
     if metadata:
         cuerpo["metadata"] = metadata
 
-    try:
-        async with httpx.AsyncClient(
-            transport=_TRANSPORT, timeout=httpx.Timeout(15.0, connect=5.0)
-        ) as http:
-            r = await http.post(
-                f"{base}/codi/pn",
-                json=cuerpo,
-                headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-            )
-    except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
-        # Nunca llegó a Pey: es seguro reintentar.
-        raise CodiError("No se pudo conectar con Pey", tipo="RED") from e
-    except httpx.HTTPError as e:
-        # Se envió pero no hubo respuesta: Pey pudo haber creado el cobro.
-        raise CodiError(
-            f"Sin respuesta de Pey ({type(e).__name__})", tipo="TIMEOUT", incierto=True
-        ) from e
-
-    try:
-        datos = r.json()
-    except ValueError:
-        datos = {}
-    if not isinstance(datos, dict):
-        datos = {}
-
+    r, datos = await _llamar("POST", "/codi/pn", cuerpo)
     if r.status_code == 200 and datos.get("transactionId"):
         return CobroPey(datos["transactionId"], datos.get("codiId"))
 
-    error = datos.get("error") if isinstance(datos.get("error"), dict) else {}
-    raise CodiError(
-        error.get("message") or f"Respuesta inesperada de Pey (HTTP {r.status_code})",
-        tipo=error.get("type") or f"HTTP_{r.status_code}",
-        request_id=error.get("requestId"),
-        status=r.status_code,
-        # 503 = mantenimiento: seguro que no se creó. Otros 5xx (o un 200 raro): quién sabe.
-        incierto=(r.status_code >= 500 and r.status_code != 503) or r.status_code == 200,
+    logger.warning("Pey respondió HTTP %s a POST /codi/pn. Cuerpo enviado: %s | Respuesta: %s",
+                   r.status_code, cuerpo, r.text[:500])
+    raise _error_de(r, datos)
+
+
+async def consultar_transaccion(transaction_id: str) -> TransaccionPey:
+    """GET /transaction/{id}: ¿ya se pagó? Es el respaldo si un webhook no llega."""
+    if _modo() == "simulado":
+        return TransaccionPey("PENDING", None, None)
+
+    r, datos = await _llamar("GET", f"/transaction/{transaction_id}")
+    estado = datos.get("status")
+    if r.status_code != 200 or estado not in ("PENDING", "PAID"):
+        raise _error_de(r, datos)
+
+    desglose = datos.get("amountBreakdown") if isinstance(datos.get("amountBreakdown"), dict) else {}
+    monto = desglose.get("base", datos.get("amount"))  # sin comisiones, si Pey las separa
+    pagado = datos.get("datePaid")
+    return TransaccionPey(
+        estado,
+        a_centavos(Decimal(str(monto))) if monto is not None else None,
+        datetime.fromtimestamp(int(pagado), timezone.utc) if pagado is not None else None,
     )
 
 
@@ -175,3 +257,27 @@ async def _simular(numero: str) -> CobroPey:
         uuid.uuid4().hex[:26].upper(),
         "".join(random.choices("0123456789", k=20)),
     )
+
+
+# -------------------------------------------------------------- webhook
+
+
+def verificar_webhook(cuerpo: bytes, headers) -> dict:
+    """Comprueba la firma Standard Webhooks de Pey y devuelve el evento ya interpretado.
+
+    `cuerpo` debe ser el cuerpo CRUDO de la petición (sin parsear): la firma se calcula
+    sobre esos bytes exactos. Lanza WebhookInvalido si la firma, el timestamp (más de 5
+    minutos de diferencia) o los encabezados no cuadran, y RuntimeError si falta o está
+    mal puesto PEY_WEBHOOK_SECRET.
+    """
+    secreto = os.environ.get("PEY_WEBHOOK_SECRET", "").strip()
+    if not secreto:
+        raise RuntimeError("Falta PEY_WEBHOOK_SECRET en el .env")
+    try:
+        webhook = Webhook(secreto)
+    except Exception as e:
+        raise RuntimeError("PEY_WEBHOOK_SECRET no tiene el formato whsec_...") from e
+    try:
+        return webhook.verify(cuerpo.decode("utf-8"), {k.lower(): v for k, v in headers.items()})
+    except (WebhookVerificationError, UnicodeDecodeError, ValueError) as e:
+        raise WebhookInvalido(str(e)) from e

@@ -13,7 +13,7 @@ Ciclo de vida de un cobro CoDi (tabla cobro; cliente.estado_pago es su resumen):
     marcar_cobro_enviado   -> cobro 'enviado'    / cliente 'cobro_enviado'   (Pey aceptó)
     marcar_cobro_error     -> cobro 'error'      / cliente 'error'           (Pey rechazó)
     marcar_cobro_pagado    -> cobro 'pagado'     / cliente 'pagado'          (webhook)
-    expirar_cobros_vencidos-> cobro 'expirado'   / cliente 'expirado'        (venció sin pago)
+    marcar_cobro_expirado  -> cobro 'expirado'   / cliente 'expirado'        (venció sin pago)
 """
 
 import os
@@ -51,6 +51,15 @@ class PagoRegistrado:
     cliente_id: int
     cuenta_id: int
     cuenta_cerrada: bool  # True si con este pago la cuenta quedó completamente pagada
+
+
+@dataclass(frozen=True)
+class CobroEnviado:
+    cobro_id: int
+    cliente_id: int
+    cuenta_id: int
+    pey_transaction_id: str
+    monto_centavos: int
 
 
 def _conectar() -> psycopg.Connection:
@@ -158,8 +167,9 @@ def marcar_cobro_pagado(
     """Registra un pago (webhook de Pey). Es idempotente.
 
     Devuelve None si no hay nada que cambiar: transactionId desconocido o evento
-    repetido (Pey reintenta los webhooks). Si `monto_centavos` viene y no coincide
-    con lo cobrado, lanza ValueError y no registra nada.
+    repetido (Pey reintenta los webhooks). Si `monto_centavos` viene y es MENOR que
+    lo cobrado, lanza ValueError y no registra nada. Un monto mayor se acepta:
+    Pey puede reportar el monto con alguna comisión incluida.
     Un pago que llega después de marcar el cobro como 'expirado' sí se acepta.
     """
     with _conectar() as conn, conn.cursor() as cur:
@@ -174,9 +184,9 @@ def marcar_cobro_pagado(
         cobro_id, cliente_id, cobrado, estado = fila
         if estado not in ("enviado", "expirado"):
             return None
-        if monto_centavos is not None and monto_centavos != cobrado:
+        if monto_centavos is not None and monto_centavos < cobrado:
             raise ValueError(
-                f"El monto pagado ({monto_centavos}) no coincide con el cobrado ({cobrado})"
+                f"El monto pagado ({monto_centavos}) es menor que el cobrado ({cobrado})"
             )
 
         cur.execute(
@@ -201,19 +211,48 @@ def marcar_cobro_pagado(
     return PagoRegistrado(cliente_id, cuenta_id, cerrada)
 
 
-def expirar_cobros_vencidos() -> list[tuple[int, int]]:
-    """Marca como 'expirado' los cobros enviados cuya hora de vencimiento ya pasó.
+def cobros_enviados(cuenta_id: int | None = None, vencidos: bool = False) -> list[CobroEnviado]:
+    """Cobros que Pey aceptó y siguen sin pagarse. Solo lee, no cambia nada.
 
-    Pey no avisa cuando un cobro vence o se rechaza: lo calculamos nosotros.
-    Devuelve [(cliente_id, cuenta_id)] de los clientes afectados.
+    `cuenta_id`: solo los de esa cuenta. `vencidos=True`: solo los que ya pasaron
+    de su hora de vencimiento.
+    """
+    condiciones = ["o.estado = 'enviado'"]
+    params: list = []
+    if cuenta_id is not None:
+        condiciones.append("c.cuenta_id = %s")
+        params.append(cuenta_id)
+    if vencidos:
+        condiciones.append("o.expira_en <= now()")
+    with _conectar() as conn, conn.cursor() as cur:
+        cur.execute(
+            "select o.id, o.cliente_id, c.cuenta_id, o.pey_transaction_id, o.monto_centavos "
+            "from public.cobro o join public.cliente c on c.id = o.cliente_id "
+            f"where {' and '.join(condiciones)} order by o.id",
+            params,
+        )
+        return [CobroEnviado(*fila) for fila in cur.fetchall()]
+
+
+def marcar_cobro_expirado(cobro_id: int) -> tuple[int, int] | None:
+    """Vencimiento sin pago. Devuelve (cliente_id, cuenta_id), o None si el cobro ya no
+    estaba 'enviado' (por ejemplo, el pago llegó justo antes).
+
+    Pey no avisa cuando un cobro vence o se rechaza: lo marcamos nosotros, y solo
+    después de confirmar con Pey que no se pagó (ver cobros.expirar_vencidos).
     """
     with _conectar() as conn, conn.cursor() as cur:
         cur.execute(
-            "with v as ("
-            "  update public.cobro set estado = 'expirado' "
-            "  where estado = 'enviado' and expira_en <= now() returning cliente_id"
-            ") "
-            "update public.cliente c set estado_pago = 'expirado' "
-            "from v where c.id = v.cliente_id returning c.id, c.cuenta_id"
+            "update public.cobro set estado = 'expirado' "
+            "where id = %s and estado = 'enviado' returning cliente_id",
+            (cobro_id,),
         )
-        return cur.fetchall()
+        fila = cur.fetchone()
+        if fila is None:
+            return None
+        cur.execute(
+            "update public.cliente set estado_pago = 'expirado' "
+            "where id = %s returning cuenta_id",
+            (fila[0],),
+        )
+        return fila[0], cur.fetchone()[0]
