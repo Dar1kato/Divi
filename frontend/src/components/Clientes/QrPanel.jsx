@@ -31,9 +31,11 @@ export function QrPanel({ sesionId, conectado }) {
                         datos móviles, abre esta página desde la URL pública de tu túnel.
                     </p>
                 )}
-                <p className="text-xs text-slate-500">
-                    {conectado ? "● Conectado en tiempo real" : "○ Reconectando…"}
-                </p>
+                {conectado ?
+                    <p className="text-xs text-green-500">● Conectado</p>
+                :
+                    <p className="text-xs text-slate-500">○ Reconectando…</p>
+                }
             </div>
         </section>
     )
