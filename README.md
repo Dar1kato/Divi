@@ -61,14 +61,7 @@ Necesitas Docker con Docker Compose y una base PostgreSQL preparada con las tabl
 
 4. Abre [http://localhost:8000](http://localhost:8000).
 
-Para una demostración desde otro dispositivo, puedes habilitar el túnel temporal de Cloudflare:
-
-```bash
-docker compose --profile tunnel up -d --build
-docker compose logs -f tunnel
-```
-
-El enlace `trycloudflare.com` es temporal y puede cambiar al reiniciar el túnel. Para detener los servicios:
+Para detener la aplicación:
 
 ```bash
 docker compose down

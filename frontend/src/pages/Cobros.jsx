@@ -98,7 +98,7 @@ export default function Cobros() {
                                     <td className="px-4 py-3">
                                         <span className={`rounded px-2 py-1 text-xs font-medium ${estado.clase}`}>{estado.texto}</span>
                                         {cliente.estado_pago === "cobro_enviado" && cliente.expira_en && (
-                                            <span className="ml-2 text-xs text-slate-500">vence {new Date(cliente.expira_en).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</span>
+                                            <span className="ml-2 text-xs text-slate-500">Vence {new Date(cliente.expira_en).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</span>
                                         )}
                                         {cliente.error && <p className="mt-1 text-xs text-red-700">{cliente.error}</p>}
                                     </td>
@@ -116,7 +116,7 @@ export default function Cobros() {
             )}
             <div className="flex flex-wrap gap-3">
                 {hayPorVerificar && (
-                    <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60" onClick={handleVerificar} disabled={verificando}>{verificando ? "Verificando..." : "Verificar pagos"}</button>
+                    <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60" onClick={handleVerificar} disabled={verificando}>{verificando ? "Verificando…" : "Verificar pagos"}</button>
                 )}
                 {hayReintentables && (
                     <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2" onClick={handleReintentar}>Reintentar cobros fallidos</button>

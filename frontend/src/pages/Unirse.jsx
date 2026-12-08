@@ -143,7 +143,7 @@ export default function Unirse() {
                 {error && (
                     <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">{error}</p>
                 )}
-                <button className="w-full rounded-md border border-slate-800 bg-slate-800 px-4 py-3 text-base font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={enviando}>{enviando ? "Enviando..." : "Enviar"}</button>
+                <button className="w-full rounded-md border border-slate-800 bg-slate-800 px-4 py-3 text-base font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={enviando}>{enviando ? "Enviando…" : "Enviar"}</button>
             </form>
         </PageLayout>
     )

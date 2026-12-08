@@ -1,6 +1,6 @@
 // Por defecto el front le habla al backend por su mismo origen (/api y /ws), y
 // Vite reenvía esas rutas al backend (ver vite.config.js). Así funciona igual en
-// localhost, en la red local y detrás de un túnel con un solo link público.
+// localhost y en la red local.
 // VITE_API_URL solo se necesita si el backend está desplegado en otro dominio.
 const API_URL = import.meta.env.VITE_API_URL || ''
 const WS_URL = API_URL

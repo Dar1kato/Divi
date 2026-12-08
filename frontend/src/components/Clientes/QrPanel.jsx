@@ -14,21 +14,20 @@ export function QrPanel({ sesionId, conectado }) {
                 <QRCodeSVG value={url} size={176} />
             </div>
             <div className="min-w-0 space-y-2 text-center sm:text-left">
-                <h2 className="text-lg font-medium">Que los comensales escaneen el QR</h2>
+                <h2 className="text-lg font-medium">Pide a los comensales que escaneen el QR.</h2>
                 <p className="text-sm leading-6 text-slate-600">
-                    Cada quien captura su teléfono, su monto y su propina, y aparece abajo en tiempo real.
+                    Cada persona captura su número de teléfono, su consumo y su propina. Los datos aparecerán aquí en tiempo real.
                 </p>
                 <p className="break-all text-xs text-slate-500">{url}</p>
                 {esLocal && (
                     <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                        Estás en localhost: los celulares no podrán abrir este QR. Abre esta página desde la URL
-                        pública de tu túnel, o define VITE_PUBLIC_URL con la IP de tu red.
+                        Estás en localhost: los celulares no podrán abrir este QR.
                     </p>
                 )}
                 {esRedLocal && (
                     <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                        Esta dirección solo funciona para celulares conectados al mismo Wi-Fi. Para clientes con
-                        datos móviles, abre esta página desde la URL pública de tu túnel.
+                        Esta dirección solo funciona para dispositivos conectados a la misma red Wi-Fi. Para usar
+                        el QR desde datos móviles, configura una URL pública para la aplicación.
                     </p>
                 )}
                 {conectado ?
