@@ -70,6 +70,10 @@ export default function Cobros() {
 
     return (
         <PageLayout title="Cobros">
+            {/* Borrar al utilizar PEY_SIMULADO=real en .env */}
+            <aside className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-label="Aviso de demostración">
+                <strong>Modo demo:</strong> los cobros y sus actualizaciones se simulan en tiempo real; no se procesan pagos reales. En la versión final, esta pantalla se conectará con Pey para mostrar el estado de los cobros en tiempo real.
+            </aside>
             {sesion.cuenta_cerrada && (
                 <p role="status" className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
                     ¡Cuenta pagada por completo!
