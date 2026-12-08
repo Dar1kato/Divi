@@ -14,10 +14,19 @@ const ESTADOS = {
 
 const REINTENTABLES = ["error", "expirado"]
 
+function resumenVerificacion({ revisados, pagados, errores }) {
+    if (revisados === 0) return "No hay cobros pendientes por verificar."
+    const partes = [`${pagados} de ${revisados} ya estaban pagados`]
+    if (errores > 0) partes.push(`${errores} no se pudieron consultar`)
+    return partes.join(" · ")
+}
+
 export default function Cobros() {
     const navigate = useNavigate()
-    const { sesion, reiniciar, reintentarCobros } = useSesionOperador()
+    const { sesion, reiniciar, reintentarCobros, verificarPagos } = useSesionOperador()
     const [error, setError] = useState("")
+    const [aviso, setAviso] = useState("")
+    const [verificando, setVerificando] = useState(false)
 
     function handleNuevaCuenta() {
         reiniciar()
@@ -33,6 +42,19 @@ export default function Cobros() {
         }
     }
 
+    async function handleVerificar() {
+        setError("")
+        setAviso("")
+        setVerificando(true)
+        try {
+            setAviso(resumenVerificacion(await verificarPagos()))
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudieron verificar los pagos.")
+        } finally {
+            setVerificando(false)
+        }
+    }
+
     if (!sesion?.cuenta_id) {
         return (
             <PageLayout title="Cobros">
@@ -43,10 +65,16 @@ export default function Cobros() {
     }
 
     const hayReintentables = sesion.clientes.some((c) => REINTENTABLES.includes(c.estado_pago))
+    const hayPorVerificar = sesion.clientes.some((c) => c.estado_pago === "cobro_enviado")
     const pagados = sesion.clientes.filter((c) => c.estado_pago === "pagado").length
 
     return (
         <PageLayout title="Cobros">
+            {sesion.cuenta_cerrada && (
+                <p role="status" className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+                    ¡Cuenta pagada por completo!
+                </p>
+            )}
             <section className="space-y-1 rounded-md border border-slate-200 bg-slate-50 p-4 sm:p-5">
                 <p className="text-sm font-medium text-slate-700">Cuenta #{sesion.cuenta_id}</p>
                 <p className="text-sm text-slate-600">{pagados} de {sesion.clientes.length} pagaron · Total ${sesion.totales.total}</p>
@@ -80,14 +108,21 @@ export default function Cobros() {
                     </tbody>
                 </table>
             </div>
+            {aviso && (
+                <p role="status" className="rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700">{aviso}</p>
+            )}
             {error && (
                 <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">{error}</p>
             )}
             <div className="flex flex-wrap gap-3">
+                {hayPorVerificar && (
+                    <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60" onClick={handleVerificar} disabled={verificando}>{verificando ? "Verificando..." : "Verificar pagos"}</button>
+                )}
                 {hayReintentables && (
                     <button className="rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2" onClick={handleReintentar}>Reintentar cobros fallidos</button>
                 )}
-                <button className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2" onClick={handleNuevaCuenta}>Nueva cuenta</button>
+                <button disabled={pagados !== sesion.clientes.length} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:hover:bg-slate-100" onClick={handleNuevaCuenta}>Nueva cuenta</button>
+                
             </div>
         </PageLayout>
     )

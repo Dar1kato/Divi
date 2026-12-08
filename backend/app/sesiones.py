@@ -63,6 +63,7 @@ class Sesion:
     clientes: dict[str, ClienteCaptura] = field(default_factory=dict)
     version: int = 0
     cuenta_id: int | None = None
+    cuenta_cerrada: bool = False  # True cuando todos los clientes ya pagaron
     suscriptores: set[WebSocket] = field(default_factory=set)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -100,6 +101,7 @@ class Sesion:
             "version": self.version,
             "estado": "confirmada" if self.confirmada else "capturando",
             "cuenta_id": self.cuenta_id,
+            "cuenta_cerrada": self.cuenta_cerrada,
             "min_clientes": MIN_CLIENTES,
             "max_clientes": MAX_CLIENTES,
             "clientes": [c.a_dict() for c in cs],
@@ -134,6 +136,11 @@ def crear() -> Sesion:
 
 def obtener(sesion_id: str) -> Sesion | None:
     return _SESIONES.get(sesion_id)
+
+
+def por_cuenta(cuenta_id: int) -> Sesion | None:
+    """La sesión en memoria de una cuenta ya guardada (None si el servidor se reinició)."""
+    return next((s for s in _SESIONES.values() if s.cuenta_id == cuenta_id), None)
 
 
 def requerir(sesion_id: str) -> Sesion:

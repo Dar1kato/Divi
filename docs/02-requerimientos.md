@@ -36,6 +36,7 @@
 - RF-14: Cuando todas las partes estén pagadas, el sistema debe cerrar la cuenta.
 - RF-15: El mesero debe poder marcar una parte como pagada fuera del sistema (efectivo o terminal); esa parte no genera cobro CoDi y cuenta para el cierre.
 - RF-16: El sistema debe registrar en una bitácora cada operación del mesero (cuenta creada o confirmada, cobro enviado, parte marcada fuera del sistema, cuenta cerrada) con fecha y usuario.
+- RF-__: Solo se puede generar un nuevo cobro al recibir todos los pagos de la cuenta en proceso de cobro.
 
 ### Tiempo real y pantallas
 

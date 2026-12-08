@@ -1,20 +1,36 @@
+import asyncio
 import logging
 import os
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import cobros, db, sesiones
+from . import cobros, codi, db, sesiones
 from .dinero import a_centavos
 from .schemas import ClienteIn, ClienteQR, ConfirmarIn
 
 logger = logging.getLogger("divi")
 
-app = FastAPI()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Mientras el servidor vive, una tarea de fondo expira los cobros que ya vencieron.
+    # Sin base de datos configurada (desarrollo sin DATABASE_URL) no hay nada que revisar.
+    barrido = asyncio.create_task(cobros.barrido_vencimientos()) if os.environ.get("DATABASE_URL") else None
+    yield
+    if barrido:
+        barrido.cancel()
+
+
+app = FastAPI(lifespan=lifespan)
 
 # Orígenes de producción por variable de entorno (separados por coma). Además se
 # permite localhost y las IP de red local en :5173, para probar el QR desde un
@@ -167,6 +183,67 @@ async def reintentar_cobros(
         raise HTTPException(409, "La cuenta aún no está confirmada")
     tareas.add_task(cobros.cobrar_cuenta, sesion)
     return {"ok": True}
+
+
+@app.post("/api/sesiones/{sesion_id}/cobros/verificar")
+async def verificar_cobros(
+    sesion_id: str,
+    x_operador_token: str | None = Header(default=None),
+):
+    """Botón «Verificar pagos»: le pregunta a Pey por los cobros que siguen pendientes.
+    Es el respaldo por si un webhook no llegó."""
+    sesion = sesiones.requerir_operador(sesion_id, x_operador_token)
+    if not sesion.confirmada:
+        raise HTTPException(409, "La cuenta aún no está confirmada")
+    try:
+        return await cobros.verificar_pagos(sesion)
+    except Exception:
+        logger.exception("Error al verificar los pagos de la cuenta %s", sesion.cuenta_id)
+        raise HTTPException(503, "No se pudieron verificar los pagos. Intenta de nuevo.")
+
+
+# ---------------------------------------------------------------- webhook de Pey
+
+
+@app.post("/api/pey/webhook")
+async def webhook_pey(request: Request):
+    """Pey avisa aquí cuando alguien paga. Público, pero solo acepta mensajes con la
+    firma de Pey (Standard Webhooks). Debe ser idempotente: Pey reintenta si no recibe 2xx.
+
+    Se responde 2xx a todo lo que reintentar no arreglaría (evento de otro tipo, datos
+    incompletos, monto menor al cobrado) y 5xx solo si falló algo nuestro, para que Pey
+    vuelva a enviarlo.
+    """
+    cuerpo = await request.body()
+    try:
+        evento = codi.verificar_webhook(cuerpo, request.headers)
+    except codi.WebhookInvalido:
+        logger.warning("Webhook de Pey rechazado: firma inválida")
+        raise HTTPException(401, "Firma inválida")
+    except RuntimeError as e:
+        logger.error("No se puede verificar el webhook: %s", e)
+        raise HTTPException(503, "Webhook no configurado")
+
+    if evento.get("type") != "codi.pn.payment_received":
+        return {"ok": True, "ignorado": str(evento.get("type"))}
+
+    try:
+        transaction_id = evento["transactionId"]
+        monto_centavos = a_centavos(Decimal(str(evento["amount"])))
+        pagado_en = datetime.fromtimestamp(int(evento["datePaid"]), timezone.utc)
+    except (KeyError, ValueError, TypeError, InvalidOperation):
+        logger.error("Webhook de Pey con datos incompletos: %s", evento)
+        return {"ok": True, "ignorado": "datos incompletos"}
+
+    try:
+        registrado = await cobros.registrar_pago(transaction_id, pagado_en, monto_centavos)
+    except ValueError as e:
+        logger.error("Pago ignorado (transactionId %s): %s", transaction_id, e)
+        return {"ok": True, "ignorado": "monto menor al cobrado"}
+    except Exception:
+        logger.exception("Error al registrar el pago %s", transaction_id)
+        raise HTTPException(500, "Error al registrar el pago")
+    return {"ok": True, "registrado": registrado}
 
 
 # ------------------------------------------------------------- front compilado
