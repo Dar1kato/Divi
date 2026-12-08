@@ -1,8 +1,6 @@
 import { QRCodeSVG } from "qrcode.react"
 
 export function QrPanel({ sesionId, conectado }) {
-    // VITE_PUBLIC_URL: dirección con la que los celulares abren la página
-    // (IP de tu red o dominio desplegado). Sin ella se usa la actual.
     const base = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/$/, "")
     const url = `${base}/unirse/${sesionId}`
     const esLocal = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(base)
