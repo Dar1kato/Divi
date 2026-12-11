@@ -39,7 +39,7 @@ DiVi organiza el multicobro desde una sola cuenta: cada persona registra su part
 
 1. Abre el demo: se crea una cuenta y aparece un **QR**.
 2. Escanéalo con tu celular. Si estás en computadora, abre en otra pestaña la dirección que aparece debajo del QR: es la página que ve un comensal.
-3. Captura un teléfono de 10 dígitos (dos veces), un monto y una propina, y envía. Repite con otro número (**mínimo 2 comensales**), o usa *Agregar a mano* en la pantalla del operador.
+3. Captura un teléfono de 10 dígitos (dos veces), un monto y una propina, y envía. Repite con otro número, o usa *Agregar a mano* en la pantalla del operador.
 4. En la pantalla del operador pulsa **Siguiente**, revisa el desglose y confirma con **Sí**.
 5. En **Cobros** verás el estado de cada comensal en vivo: *Enviando → Esperando pago → Pagado*.
 
@@ -47,7 +47,7 @@ En cobros simulados puedes forzar casos con el último dígito del teléfono: un
 
 ## Lo que ya funciona
 
-- Registro de comensales por **QR** o captura manual, de 2 a 20 personas, sin teléfonos repetidos.
+- Registro de comensales por **QR** o captura manual, de 1 a 20 personas, sin teléfonos repetidos.
 - **Propina individual** por comensal; totales calculados en el backend con **centavos enteros**.
 - **Tiempo real** en la pantalla del operador mediante WebSockets, con reconexión automática.
 - Confirmación con control de versión: si alguien se registra mientras el operador revisa, debe revisar de nuevo.
@@ -93,7 +93,7 @@ La variable `PEY_MODO` decide si los cobros son reales:
 | `demo` | Cobros **reales** solo a los teléfonos de `PEY_NUMEROS_REALES`; a todos los demás se les simula el cobro. |
 | `real` | Cobros reales a todos los números. Es el modo del producto final. |
 
-> ⚠️ Con `real` y `demo` se mueve dinero de verdad. Prueba primero con $0.01 y tu propio número.
+> Nota: Con `real` y `demo` se mueve dinero de verdad. Prueba primero con $0.01 y tu propio número.
 
 ## Ejecutar en local
 
