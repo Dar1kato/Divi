@@ -1,4 +1,4 @@
-export function TableClientes({ clientes, handleEliminarCliente, handleSiguiente, error }) {
+export function TableClientes({ clientes, totales, handleEliminarCliente, handleSiguiente, error }) {
     return (
         <>
             <div className="overflow-x-auto rounded-md border border-slate-200">
@@ -41,6 +41,9 @@ export function TableClientes({ clientes, handleEliminarCliente, handleSiguiente
                     </tbody>
                 </table>
             </div>
+            <p aria-live="polite" aria-atomic="true" className="mt-3 text-right text-sm font-medium text-slate-700 tabular-nums">
+                Suma de montos: ${totales.monto} · Suma de totales: ${totales.total}
+            </p>
             <div className="mt-4 flex items-center justify-end gap-4">
                 {error && (
                     <p role="alert" className="mr-auto rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">

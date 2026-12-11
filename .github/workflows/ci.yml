@@ -56,3 +56,6 @@ jobs:
 
       - name: Verificar sintaxis e importaciones de la app
         run: uv run python -c "import app.main"
+
+      - name: Ejecutar pruebas del backend
+        run: uv run pytest

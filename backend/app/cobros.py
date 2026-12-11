@@ -72,6 +72,7 @@ async def _cobrar_cliente(sesion: Sesion, c: ClienteCaptura) -> None:
     if cobro is None:  # ya hay un cobro en curso, o ya pagó: no se cobra otra vez
         return
 
+    c.simulado = codi.es_simulado(c.numero)
     await _actualizar(sesion, c, "enviando")
 
     try:
@@ -91,7 +92,7 @@ async def _cobrar_cliente(sesion: Sesion, c: ClienteCaptura) -> None:
         await _registrar_error(sesion, c, cobro.id, f"ERROR_INTERNO: {e}", "Error interno al pedir el cobro")
         return
 
-    expira_en = datetime.now(timezone.utc) + timedelta(seconds=codi.vigencia_segundos())
+    expira_en = datetime.now(timezone.utc) + timedelta(seconds=codi.vigencia_segundos(c.numero))
     for intento in range(3):
         try:
             await run_in_threadpool(

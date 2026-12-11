@@ -14,6 +14,12 @@ const ESTADOS = {
 
 const REINTENTABLES = ["error", "expirado"]
 
+// El backend informa en qué modo corre Pey; en modo real no se muestra aviso.
+const AVISOS_DE_MODO = {
+    simulado: "los cobros y sus actualizaciones se simulan en tiempo real; no se procesan pagos reales. La integración con CoDi y Pey ya está implementada y se activa desde la configuración del servidor.",
+    demo: "solo los números autorizados por el equipo reciben cobros reales de CoDi; a todos los demás se les simula el cobro.",
+}
+
 function resumenVerificacion({ revisados, pagados, errores }) {
     if (revisados === 0) return "No hay cobros pendientes por verificar."
     const partes = [`${pagados} de ${revisados} ya estaban pagados`]
@@ -70,10 +76,11 @@ export default function Cobros() {
 
     return (
         <PageLayout title="Cobros">
-            {/* Borrar al utilizar PEY_SIMULADO=real en .env */}
-            <aside className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-label="Aviso de demostración">
-                <strong>Modo demo:</strong> los cobros y sus actualizaciones se simulan en tiempo real; no se procesan pagos reales. En la versión final, esta pantalla se conectará con Pey para mostrar el estado de los cobros en tiempo real.
-            </aside>
+            {AVISOS_DE_MODO[sesion.modo_pey] && (
+                <aside className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-label="Aviso de demostración">
+                    <strong>Modo demo:</strong> {AVISOS_DE_MODO[sesion.modo_pey]}
+                </aside>
+            )}
             {sesion.cuenta_cerrada && (
                 <p role="status" className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
                     ¡Cuenta pagada por completo!
@@ -101,6 +108,9 @@ export default function Cobros() {
                                     <td className="px-4 py-3 tabular-nums">${cliente.total}</td>
                                     <td className="px-4 py-3">
                                         <span className={`rounded px-2 py-1 text-xs font-medium ${estado.clase}`}>{estado.texto}</span>
+                                        {sesion.modo_pey === "demo" && cliente.simulado && (
+                                            <span className="ml-2 rounded border border-slate-300 px-1.5 py-0.5 text-xs text-slate-500">Simulado</span>
+                                        )}
                                         {cliente.estado_pago === "cobro_enviado" && cliente.expira_en && (
                                             <span className="ml-2 text-xs text-slate-500">Vence {new Date(cliente.expira_en).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</span>
                                         )}
