@@ -1,4 +1,4 @@
-# DiVi
+# DiVi - Multicobros con CoDi®
 
 **Una mesa. Una cuenta. Cada quien paga lo suyo.**
 
