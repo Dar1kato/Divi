@@ -1,37 +1,74 @@
-# Vision
+# Visión del proyecto
 
-## Problematica
+## Problemática
 
-En cualquier restaurante existe la posibilidad de que, en una mesa de multiples integrantes, se necesiten hacer pagos individuales por cliente. Este proceso suele ser complicado de realizar tanto para los clientes como para el personal responsable de realizar el cobro. Dentro de estas dificultades se encuentran: Necesitar llevar la suma de cada cobro por aparte, ambiguedad a la hora de cobrar propina, gestion de multiples tarjetas en una sola terminal, manejo de multiples recibos, entre otros. Lo que debería ser un proceso que facilita el cobro a cada cliente individual, se puede volver en una tarea frustrante para todos los involucrados.
+En un restaurante, dividir la cuenta entre varias personas suele ser lento y propenso a errores: alguien tiene que calcular cuánto debe cada quien, repartir la propina, cobrar uno por uno y comprobar que nadie quedó sin pagar. El mesero pierde tiempo en cada mesa y el comensal recibe cuentas confusas.
+
+Además, **CoDi** (Cobro Digital de Banxico) permite cobrar desde el celular sin tarjeta ni efectivo, pero su uso entre usuarios y comercios sigue siendo bajo. Falta una herramienta cotidiana que lo haga práctico.
 
 ## Solución
 
-DiVi nace como una solución al problema de gestion de "multicobros", apoyandose de la plataforma CoDi y la API de Pey para facilitar el proceso de cobrar a multiples clientes en unos simples pasos. DiVi realiza la gestion de montos por clientes, propinas, totales y cobros, en una plataforma unificada, segura y facil de entender y operar.
+**DiVi** es una aplicación web que permite dividir la cuenta de un restaurante y cobrar a cada comensal con **CoDi**, a través de la API de **Pey**.
+
+El flujo, de principio a fin:
+
+1. El **operador** (mesero) abre una cuenta nueva y la pantalla muestra un código **QR**.
+2. Cada **comensal** escanea el QR con su celular y captura su teléfono, su monto y su propina. No necesita instalar nada ni crear una cuenta.
+3. Los datos aparecen **en tiempo real** en la pantalla del operador, que puede revisarlos, agregar o quitar personas y confirmar la cuenta.
+4. Al confirmar, DiVi guarda la cuenta y manda un **cobro push de CoDi** a cada comensal, que lo aprueba desde su app bancaria.
+5. Pey avisa a DiVi cuando alguien paga, y el operador ve el estado de cada cobro al instante. Cuando todos pagan, la cuenta se cierra sola.
 
 ## Misión
 
-DiVi busca facilitar los procesos de "multicobros" para cualquier tipo de establecimiento, con especial enfasis en restaurantes. Con DiVi, los establecimientos ganan seguridad y agilidad en sus proceso; y los clientes obtienen una mejor versión de aquello que tanto desean: poder pagar cada quien lo que le corresponde sin mayor dificultad.
-
-Además, implementaciones de sistemas como DiVI promueben el uso de la plataforma CoDi, atrayendo a más clientes a registrarse y fomentando el desarrollo de una infraestructura CoDi en más sectores de la sociedad.
+Facilitar el cobro de cuentas compartidas en restaurantes mediante CoDi, y de paso promover el uso de este método de pago entre comensales y comercios.
 
 ## Objetivo
 
-En este prototipo se busca desarrollar una plataforma web, donde se pueda realizar cobros multiples utilizando CoDy y la API de Pey, de manera segura tanto para el cliente como para el establecimiento.
-
-## Alcance
-
-Este prototipo se limitará a realizar cobros automatizados mediante CoDi y la API de Pey a un numero no mayor de 20 clientes por mesa. El prototipo esta diseñado para ser operado por el responsable del cobro de un establecimiento, cobrando a una mesa donde todos los clientes cuentan con un registro a CoDi en cualquier aplicación bancaria autorizada.
-
-Quedan fuera de los alcances del prototipo:
-
-- Integración con sistemas de cobro para restaurantes existentes.
-- Uso de la pataforma por parte del usuario.
-- Creación de recibos fisicos (Cada operación genera un "ticket" de finalización, y se guarda en la base de datos de la aplicación).
-- Registro de empresas y login para operadores.
-- Despliegue final de la aplicación.
-- Pagos divididos entre clientes de CoDi (desde DiVi) y clientes con otros métodos de pago.
+Reducir el tiempo y los errores al cobrar una cuenta dividida, automatizando el registro, el cálculo de propinas y el seguimiento de cada pago, con una operación sencilla para el mesero y sin fricción para el comensal.
 
 ## Usuarios
 
-1. Cliente(s): El sujeto de cobro. Cada cliente debe recibir su cargo individualmente.
-2. Operador(a): Encargado de realizar el multicobro. Operador principal de la plataforma.
+| Usuario | Qué hace en DiVi |
+|---|---|
+| **Operador** (mesero o encargado) | Abre la cuenta, supervisa a los comensales, confirma, ve el estado de los cobros y reintenta los que fallen. Es quien tiene el control; el comensal nunca confirma ni cobra. |
+| **Comensal** | Escanea el QR, captura sus datos y aprueba el cobro en su app bancaria. Necesita tener CoDi habilitado. |
+
+## Alcance
+
+### Dentro del alcance
+
+- Cuentas de **2 a 20 comensales**, con teléfonos únicos por cuenta.
+- Registro por **QR** (autoservicio del comensal) y alta manual por el operador.
+- **Propina individual**: cada comensal elige su porcentaje (0 a 99 %).
+- **Actualización en tiempo real** de la pantalla del operador (WebSocket).
+- **Cobros push de CoDi** vía la API de Pey, uno por comensal.
+- **Seguimiento de pagos**: confirmación por webhook de Pey (con firma verificada), consulta de respaldo con «Verificar pagos» y marcado automático de cobros vencidos.
+- **Reintento** de cobros fallidos o vencidos, sin riesgo de cobrar dos veces.
+- Registro de cuentas, clientes y cobros en una base de datos Postgres.
+- **Modo demo seguro**: se puede mostrar el producto en público con CoDi en vivo sin que nadie pueda enviar cobros a números ajenos.
+
+### Fuera del alcance (por ahora)
+
+- **Login de operadores y registro de empresas.** El prototipo no autentica operadores; cada cuenta abierta queda protegida por un token secreto de sesión. Es el primer paso para llevarlo a producción.
+- **Integración con sistemas de punto de venta.** DiVi no lee el total del recibo: cada comensal declara su monto, y el operador lo supervisa.
+- **Pagos mixtos** (parte con CoDi y parte con efectivo o tarjeta) y marcar una parte como «pagada fuera del sistema».
+- **Comprobantes fiscales o recibos impresos.** El registro de cada operación queda en la base de datos.
+- **Bitácora de auditoría** con usuario y fecha de cada acción.
+- **Panel de administración** y reportes.
+
+## Estado del prototipo
+
+Todo el flujo descrito en la sección «Solución» está implementado y probado. La demo pública se puede ejecutar de tres formas (variable `PEY_MODO`):
+
+| Modo | Qué hace |
+|---|---|
+| `simulado` | No llama a Pey ni cobra nada. Los cobros y pagos se simulan. Ideal para desarrollar y para que cualquiera pruebe la demo. |
+| `demo` | Cobros **reales** de CoDi solo a una lista de teléfonos autorizados por el equipo; a todos los demás se les simula el cobro. |
+| `real` | Cobros reales a todos los números. Es el modo del producto final. |
+
+## Supuestos y riesgos
+
+- Los comensales tienen CoDi habilitado en su banca móvil.
+- **Pey no avisa cuando un cobro se rechaza o vence**, solo cuando se paga; por eso DiVi calcula los vencimientos por tiempo (6 minutos) y confirma con Pey antes de marcar un cobro como «No pagado».
+- Las capturas en curso viven en la memoria del servidor: un reinicio las pierde. Para el prototipo se ejecuta una sola instancia.
+- Pey limita las llamadas a su API por periodo; una mesa de 20 personas genera 20 llamadas.

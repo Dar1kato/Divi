@@ -48,7 +48,7 @@ export function FormClientes({ handleGuardarCliente }) {
                 Propina (%) (opcional)
                 <input className={campo} type="text" inputMode="numeric" maxLength={2} placeholder="0" value={propina} onChange={(e) => { setPropina(e.target.value.replace(/\D/g, "")); setError("") }} />
             </label>
-            <button className="w-full rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 lg:w-auto" type="submit" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
+            <button className="w-full rounded-md border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 lg:w-auto" type="submit" disabled={guardando}>{guardando ? "Guardando…" : "Guardar"}</button>
             {error && (
                 <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 sm:col-span-2 lg:col-span-4">
                     {error}

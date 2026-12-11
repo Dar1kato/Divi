@@ -1,21 +1,35 @@
+# Dependencias y compilados
+node_modules/
+dist/
+dist-ssr/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Entorno y secretos (el .env real NUNCA se sube; .env.example sí)
+.env
+.env.*
+!.env.example
+*.local
+
+# Cachés de herramientas
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# Editores y sistema
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
@@ -23,15 +37,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# Database
+# Bases de datos locales
 backend/data/
-*.db 
+*.db
 *.db-wal
 *.db-shm
-
-# Environment
-.env
-.venv/
-
-# Cache
-__pycache__

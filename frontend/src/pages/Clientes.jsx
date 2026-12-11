@@ -50,12 +50,6 @@ export default function Clientes() {
     }
 
     function handleSiguiente() {
-        // Protección para RN-20
-        if (sesion.clientes.length < sesion.min_clientes) {
-            setError(`Se necesitan al menos ${sesion.min_clientes} clientes para continuar`)
-            return
-        }
-
         navigate("/confirmacion")
     }
 
@@ -68,6 +62,7 @@ export default function Clientes() {
             </section>
             <TableClientes
                 clientes={sesion.clientes}
+                totales={sesion.totales}
                 handleEliminarCliente={handleEliminarCliente}
                 handleSiguiente={handleSiguiente}
                 error={error}

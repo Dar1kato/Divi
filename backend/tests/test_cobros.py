@@ -100,3 +100,14 @@ def test_pocas_llamadas_a_pey_a_la_vez(mundo):
     cuenta(mundo, *[(f"22211100{i:02d}", "10", 0) for i in range(10)])
     assert len(mundo.llamadas) == 10
     assert 1 < mundo.max_activas <= cobros.CONCURRENCIA
+
+
+def test_en_modo_demo_cada_cliente_sabe_si_su_cobro_fue_simulado(mundo, monkeypatch):
+    monkeypatch.setenv("PEY_MODO", "demo")
+    monkeypatch.setenv("PEY_NUMEROS_REALES", "2221111111")
+    cuenta(mundo, ("2221111111", "10", 0), ("2222222222", "10", 0))
+    por_numero = {c.numero: c.simulado for c in sesiones.obtener(mundo.sid).clientes.values()}
+    assert por_numero == {"2221111111": False, "2222222222": True}
+    snap = sesiones.obtener(mundo.sid).snapshot()
+    assert snap["modo_pey"] == "demo"
+    assert {c["numero"]: c["simulado"] for c in snap["clientes"]} == por_numero

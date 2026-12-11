@@ -1,65 +1,97 @@
 # Requerimientos
 
+Estado: ✅ implementado y probado · ⏳ pendiente (fuera del alcance del prototipo).
+
 ## Historias de usuario
 
-- **HU-01:** Como operador quiero registrar a los comensales de una mesa en una sola cuenta, para realizar un cobro general de la mesa en unos simples pasos.
-- **HU-02:** Como operador quiero permitir a los clientes registrar su propia información, para agilizar el proceso del cobro de la cuenta.
-- **HU-03:** Como cliente quiero una notificación de cobro desde mi cuenta bancaria, para asegurar la validez de la transacción.
-- **HU-04:** Como operador quiero verificar la operación antes de confirmarla, para asegurar que no haya errores en el cobro.
-- **HU-06:** Como operador quiero confirmación visual de los cobros pendientes y ya realizados, para indicar al cliente cuando se haya terminado la transacción.
+| ID | Historia | Estado |
+|---|---|---|
+| HU-01 | Como **operador**, quiero abrir una cuenta nueva y mostrar un QR, para que los comensales se registren solos. | ✅ |
+| HU-02 | Como **comensal**, quiero registrar mi teléfono, mi monto y mi propina desde mi celular, sin instalar nada, para que me cobren solo lo mío. | ✅ |
+| HU-03 | Como **operador**, quiero agregar o quitar comensales a mano, para atender a quien no pueda usar el QR o corregir errores. | ✅ |
+| HU-04 | Como **operador**, quiero revisar el desglose de la cuenta antes de confirmar, para evitar cobrar de más o de menos. | ✅ |
+| HU-05 | Como **comensal**, quiero recibir el cobro como notificación push de CoDi en mi banca móvil, para pagar con un par de toques. | ✅ |
+| HU-06 | Como **operador**, quiero ver en tiempo real el estado del cobro de cada comensal, para saber quién ya pagó. | ✅ |
+| HU-07 | Como **operador**, quiero reintentar los cobros que fallaron o vencieron sin riesgo de cobrar dos veces. | ✅ |
+| HU-08 | Como **operador**, quiero verificar los pagos con un botón, por si una notificación automática no llegó. | ✅ |
+| HU-09 | Como **operador**, quiero iniciar sesión con mi usuario, para que solo personal autorizado opere cuentas. | ⏳ |
+| HU-10 | Como **operador**, quiero marcar una parte como pagada fuera del sistema (efectivo o tarjeta), para cerrar la cuenta aunque alguien no use CoDi. | ⏳ |
 
 ## Requisitos funcionales
 
-### Clientes
+### Captura
 
-- RF-04: El operador debe poder agregar de 1 a 20 clientes.
-- RN-04: El operador debe registrar obligatoriamente el numero telefónico y monto a pagar del cliente.
-- RN-20: El operador debe registrar al menos dos clientes para continuar.
-- RF-05: El sistema debe evitar duplicados al guardar la lista de clientes repetidamente.
-- RF-06: Antes de confirmar, el resumen debe mostrar el nombre y el celular de cada comensal para que el mesero verifique los números.
-
-### Propina
-
-- RF-07: El sistema debe permitir que cada comensal defina un porcentaje de propina individual entre 0% (incluido) y 100% (excluido) al registrar sus datos.
+| ID | Requisito | Estado |
+|---|---|---|
+| RF-01 | El operador puede abrir una cuenta nueva; el sistema le asigna un identificador público (para el QR) y un token secreto (para operarla). | ✅ |
+| RF-02 | El comensal se registra desde el QR con su teléfono (capturado dos veces para confirmarlo), su monto y su propina. | ✅ |
+| RF-03 | El operador puede agregar comensales a mano y eliminar a cualquiera de la lista. | ✅ |
+| RF-04 | Una cuenta admite de **2 a 20** comensales. Los teléfonos no se repiten dentro de la cuenta. El backend valida todo, aunque el front también lo haga. | ✅ |
+| RF-05 | El teléfono tiene exactamente 10 dígitos; el monto es mayor a cero con máximo 2 decimales; la propina es un porcentaje entero de 0 a 99. | ✅ |
+| RF-06 | Tras registrarse, el comensal ve un recibo con su consumo, su propina y su total. | ✅ |
 
 ### Verificación y confirmación
 
-- RF-08: El sistema debe calcular el monto de cada comensal (consumo propio y propina individual).
-- RF-09: El sistema debe mostrar el total de la cuenta con y sin propina para verificar con el recibo.
-- RF-10: Al confirmar, la cuenta debe pasar a estado de cobro y bloquear cualquier edición.
+| ID | Requisito | Estado |
+|---|---|---|
+| RF-07 | Antes de confirmar, el operador ve por comensal el número, el monto, la propina y el total, y los totales de la cuenta (con y sin propina). Los cálculos los hace el backend. | ✅ |
+| RF-08 | Si la lista cambia mientras el operador la revisa (alguien se registra o se elimina), la confirmación se rechaza y debe revisar de nuevo. | ✅ |
+| RF-09 | Al confirmar, la cuenta y todos sus clientes se guardan en una sola transacción. Después de confirmar, la lista ya no se puede editar. | ✅ |
+| RF-10 | El total a cobrar por comensal (monto más propina) no puede superar $1,000,000, el máximo que acepta Pey. | ✅ |
 
 ### Cobros y pagos
 
-- RF-11: El sistema debe generar un cobro push por comensal a través de la interfaz de Pey, con una clave de idempotencia única por parte.
-- RF-12: El sistema debe recibir webhooks de pago, verificar su firma y descartar eventos repetidos.
-- RF-13: Ante un webhook válido, el sistema debe consultar la transacción, confirmar monto y estado, y marcar la parte como pagada.
-- RF-14: Cuando todas las partes estén pagadas, el sistema debe cerrar la cuenta.
-- RF-15: El mesero debe poder marcar una parte como pagada fuera del sistema (efectivo o terminal); esa parte no genera cobro CoDi y cuenta para el cierre.
-- RF-16: El sistema debe registrar en una bitácora cada operación del mesero (cuenta creada o confirmada, cobro enviado, parte marcada fuera del sistema, cuenta cerrada) con fecha y usuario.
-- RF-__: Solo se puede generar un nuevo cobro al recibir todos los pagos de la cuenta en proceso de cobro.
+| ID | Requisito | Estado |
+|---|---|---|
+| RF-11 | El sistema pide a Pey un cobro push de CoDi por comensal, por el monto más la propina. Se atienden hasta 4 comensales a la vez. | ✅ |
+| RF-12 | Antes de llamar a Pey, el cobro se reserva en la base de datos. Un comensal nunca puede tener dos cobros vivos, ni siquiera ante un doble clic o un reintento. | ✅ |
+| RF-13 | El error de un comensal no detiene a los demás. El operador puede reintentar los fallidos o vencidos. | ✅ |
+| RF-14 | El sistema recibe el webhook de pago de Pey, verifica su firma, ignora los eventos repetidos y marca al comensal como pagado. | ✅ |
+| RF-15 | Un cobro enviado que supera su tiempo de vigencia (6 minutos) sin pagarse pasa a «No pagado». Antes de marcarlo, el sistema consulta a Pey por si el pago se perdió en el camino. | ✅ |
+| RF-16 | El operador puede pulsar «Verificar pagos» para consultar a Pey el estado de los cobros pendientes. | ✅ |
+| RF-17 | Cuando todos los comensales pagan, la cuenta se cierra automáticamente y el operador ve un aviso. | ✅ |
 
-### Tiempo real y pantallas
+### Seguimiento en tiempo real
 
-- RF-17: El panel del mesero debe actualizarse automáticamente ante cambios de estado de la cuenta y de cada parte (polling cada 2 a 3 segundos o WebSocket).
-- RF-18: El panel debe mostrar, por comensal, el estado de su cobro (pendiente, enviado, pagado o fuera del sistema) y el avance del total cobrado.
-- RF-19: El mesero debe ver la confirmación de cierre de la cuenta.
+| ID | Requisito | Estado |
+|---|---|---|
+| RF-18 | La pantalla del operador se actualiza sin recargar (WebSocket) con cada registro, cobro y pago. Si la conexión se cae, se reconecta sola. | ✅ |
+| RF-19 | Cada comensal muestra uno de estos estados: **En espera**, **Enviando**, **Esperando pago**, **Pagado**, **No pagado** o **Error al enviar**, con el motivo del error y la hora de vencimiento. | ✅ |
+
+### Pendientes (fuera del alcance del prototipo)
+
+| ID | Requisito | Estado |
+|---|---|---|
+| RF-20 | Inicio de sesión de operadores y registro de empresas con su propia cuenta bancaria. | ⏳ |
+| RF-21 | Marcar una parte como pagada fuera del sistema. | ⏳ |
+| RF-22 | Bitácora persistente de operaciones, con usuario y fecha. | ⏳ |
+| RF-23 | Comparar la suma de las partes con el total del recibo del restaurante. | ⏳ |
+| RF-24 | Cuenta regresiva visible del tiempo que le queda a cada cobro. | ⏳ |
 
 ## Requisitos no funcionales
 
-- RNF-01 Exactitud monetaria: todo el dinero se maneja en centavos enteros de pesos mexicanos (mxn); nunca en números de punto flotante.
-- RNF-02 Consistencia: las operaciones que cambian el estado de pago se ejecutan dentro de una transacción de base de datos.
-- RNF-03 Rendimiento: la confirmación de un pago llega al panel del mesero en menos de 3 segundos.
-- RNF-04 Usabilidad: interfaz pensada primero para celular (mobile-first), utilizable con una mano por un mesero con capacitación breve.
-- RNF-05 Seguridad: la clave de API de Pey y el secreto de webhooks viven solo en el backend, en variables de entorno.
-- RNF-06 Mantenibilidad: la lógica de manejo de dinero, CRUD a la base de datos, manejo de requests; debe existir en modulos separados con pruebas automatizadas.
-- RNF-07 Observabilidad: registro de eventos relevantes (creación de cobros, webhooks, cambios de estado).
+| ID | Requisito | Estado |
+|---|---|---|
+| RNF-01 | **Exactitud del dinero.** Todo el dinero se maneja en centavos enteros; nunca con decimales flotantes. | ✅ |
+| RNF-02 | **Consistencia.** Las escrituras relacionadas ocurren en una sola transacción: o se guarda todo o nada. | ✅ |
+| RNF-03 | **Respuesta.** Los cambios deben verse en la pantalla del operador en menos de 3 segundos. Objetivo de diseño; no se midió formalmente. | ◐ |
+| RNF-04 | **Usabilidad móvil.** La página del QR está pensada para celular y no requiere instalar ni crear cuenta. | ✅ |
+| RNF-05 | **Seguridad.** Los secretos (API key de Pey, base de datos) viven solo en el backend. El webhook exige firma válida. Las acciones del operador exigen un token secreto. Las tablas tienen RLS activo. | ✅ |
+| RNF-06 | **Seguridad de la demo pública.** El modo demo solo cobra de verdad a los teléfonos autorizados, y hay un tope de cuentas abiertas a la vez. | ✅ |
+| RNF-07 | **Mantenibilidad.** Código dividido en módulos con una responsabilidad cada uno, y pruebas automáticas (más de 100) que se ejecutan en CI. | ✅ |
+| RNF-08 | **Observabilidad.** Los errores de Pey y de la base de datos se registran en el log del servidor, con el `requestId` de Pey. No hay aún una bitácora persistente. | ◐ |
 
 ## Reglas de negocio
 
-- RN-01: La suma de las partes de todos los comensales debe ser exactamente igual al total del recibo.
-- RN-02: Una cuenta con cobros generados no puede editarse; cambiarla implica cancelar y regenerar los cobros pendientes (fuera del MVP).
-- RN-03: Una parte solo se marca como pagada por CoDi tras verificar la firma del webhook y consultar la transacción.
-- RN-04: Cada parte tiene una clave de idempotencia única, de modo que un reintento no crea un segundo cobro.
-- RN-05: El frontend nunca es fuente de verdad del dinero; los montos oficiales los calcula el backend.
-- RN-06: Solo el mesero autenticado opera cuentas; ninguna acción de captura o cobro es pública.
-- RN-08: Todo comensal con cobro CoDi debe tener CoDi habilitado; si no lo tiene, su parte se cobra fuera del sistema.
+| ID | Regla |
+|---|---|
+| RN-01 | El backend es la fuente de verdad del dinero. El front solo muestra los montos que recibe, ya calculados. |
+| RN-02 | Una cuenta confirmada no se puede editar. |
+| RN-03 | Un cobro solo se marca como pagado con un webhook de firma válida, o cuando Pey confirma en una consulta que está pagado. |
+| RN-04 | Un pago por **menos** de lo cobrado no se registra. Uno por más sí, por si Pey reporta el monto con alguna comisión. Se revisará tras las primeras pruebas reales. |
+| RN-05 | Un pago que llega después de haber marcado el cobro como «No pagado» se acepta. |
+| RN-06 | El QR solo permite registrarse como comensal. Ver la lista, borrar, confirmar, reintentar y verificar exigen el token secreto del operador. |
+| RN-07 | **Pey no informa rechazos ni vencimientos.** Un cobro rechazado y uno vencido se ven igual: «No pagado». El vencimiento se calcula con la hora de envío más 6 minutos. |
+| RN-08 | Cuando un cobro no se pudo enviar, el operador ve el motivo y puede reintentar. Si el resultado fue incierto (se agotó la espera de Pey), debe revisar primero en el portal de Pey para no cobrar dos veces. |
+| RN-09 | La cuenta se cierra automáticamente cuando todos sus comensales están pagados. |
+| RN-10 | En modo demo, un teléfono que no esté en la lista de autorizados nunca recibe un cobro real: su cobro se simula. |

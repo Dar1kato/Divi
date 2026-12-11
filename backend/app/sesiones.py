@@ -16,11 +16,12 @@ from dataclasses import dataclass, field
 
 from fastapi import HTTPException, WebSocket
 
-from . import dinero
+from . import codi, dinero
 
 MIN_CLIENTES = 2
 MAX_CLIENTES = 20
 TTL_SEGUNDOS = 12 * 3600
+MAX_SESIONES = 300  # tope de mesas abiertas a la vez: protege la memoria de una demo pública
 
 
 @dataclass
@@ -32,6 +33,7 @@ class ClienteCaptura:
     origen: str  # "qr" | "operador"
     db_id: int | None = None  # id en la tabla cliente, una vez confirmada la cuenta
     estado_pago: str = "pendiente"  # espejo de cliente.estado_pago, para mostrarlo en vivo
+    simulado: bool = False  # True si a este cobro se le simuló Pey (modo demo)
     error: str | None = None  # motivo legible si el cobro falló
     expira_en: str | None = None  # ISO 8601: cuándo vence el cobro enviado
 
@@ -50,6 +52,7 @@ class ClienteCaptura:
             "total": dinero.a_pesos(self.monto_centavos + self.propina_centavos),
             "origen": self.origen,
             "estado_pago": self.estado_pago,
+            "simulado": self.simulado,
             "error": self.error,
             "expira_en": self.expira_en,
         }
@@ -102,6 +105,7 @@ class Sesion:
             "estado": "confirmada" if self.confirmada else "capturando",
             "cuenta_id": self.cuenta_id,
             "cuenta_cerrada": self.cuenta_cerrada,
+            "modo_pey": codi.modo(),
             "min_clientes": MIN_CLIENTES,
             "max_clientes": MAX_CLIENTES,
             "clientes": [c.a_dict() for c in cs],
@@ -129,6 +133,8 @@ def crear() -> Sesion:
     ahora = time.time()
     for sid in [s.id for s in _SESIONES.values() if ahora - s.creada > TTL_SEGUNDOS]:
         _SESIONES.pop(sid, None)
+    if len(_SESIONES) >= MAX_SESIONES:
+        raise HTTPException(503, "El servidor tiene muchas cuentas abiertas. Intenta en unos minutos.")
     sesion = Sesion(id=secrets.token_urlsafe(9), operador_token=secrets.token_urlsafe(24))
     _SESIONES[sesion.id] = sesion
     return sesion

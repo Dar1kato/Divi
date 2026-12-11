@@ -183,3 +183,21 @@ def test_sesion_inexistente(cliente):
     assert cliente.get("/api/sesiones/nope/info").status_code == 404
     with cliente.websocket_connect("/ws/sesiones/nope?t=x") as ws:
         assert ws.receive()["code"] == 4404
+
+
+def test_el_snapshot_informa_el_modo_de_pey_y_si_cada_cliente_es_simulado(cliente):
+    sid, h = nueva_sesion(cliente)
+    cliente.post(f"/api/sesiones/{sid}/clientes", json=qr("2221111111"))
+    with cliente.websocket_connect(f"/ws/sesiones/{sid}?t={h['X-Operador-Token']}") as ws:
+        snap = ws.receive_json()
+    assert snap["modo_pey"] == "simulado"
+    assert snap["cuenta_cerrada"] is False
+    assert snap["clientes"][0]["simulado"] is False  # se decide al cobrar, no antes
+
+
+def test_hay_un_tope_de_cuentas_abiertas_a_la_vez(cliente, monkeypatch):
+    monkeypatch.setattr(sesiones, "MAX_SESIONES", 3)
+    for _ in range(3):
+        assert cliente.post("/api/sesiones").status_code == 201
+    r = cliente.post("/api/sesiones")
+    assert r.status_code == 503 and "muchas cuentas" in r.json()["detail"]

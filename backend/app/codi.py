@@ -1,13 +1,17 @@
 """Cliente de la API de Pey (CoDi): pedir cobros push, consultar su estado y verificar webhooks.
 
-Dos modos, según PEY_MODO en el .env:
+Tres modos, según PEY_MODO en el .env:
   - "simulado" (por defecto): NO llama a Pey ni cobra nada. Para desarrollar y
     hacer demos. Un teléfono que termine en 9999 simula un error de Pey, y uno
     que termine en 8888 simula el límite de llamadas. Además:
       PEY_SIMULADO_PAGA_EN=<segundos>   los cobros se "pagan" solos tras ese tiempo
                                         (salvo teléfonos que terminen en 0000)
       PEY_SIMULADO_EXPIRA_EN=<segundos> vigencia corta, para probar vencimientos
-  - "real": llama a Pey con PEY_API_KEY. ¡Cobra de verdad! Prueba con $0.01.
+  - "demo": para una demo PÚBLICA con CoDi en vivo. Solo los teléfonos de
+    PEY_NUMEROS_REALES reciben cobros reales de Pey; a todos los demás se les
+    simula el cobro. Así nadie puede usar la demo para mandar cobros a números ajenos.
+  - "real": llama a Pey con PEY_API_KEY para TODOS los números. ¡Cobra de verdad!
+    Es el modo del producto final; prueba primero con $0.01.
 
 Otras variables: PEY_BASE_URL (por defecto https://api.pey.mx), PEY_WEBHOOK_SECRET
 (el whsec_... que da el portal de Pey) y, opcional, PEY_BANK_ACCOUNT_ID.
@@ -95,11 +99,34 @@ class WebhookInvalido(Exception):
     """El webhook no trae una firma válida de Pey."""
 
 
-def _modo() -> str:
-    modo = os.environ.get("PEY_MODO", "simulado").strip().lower()
-    if modo not in ("real", "simulado"):
-        raise RuntimeError("PEY_MODO debe ser 'real' o 'simulado'")
-    return modo
+PREFIJO_SIMULADO = "SIM-"  # los transactionId simulados empiezan así; nunca existen en Pey
+
+
+def modo() -> str:
+    """'simulado', 'demo' o 'real' (PEY_MODO). Lo muestra la pantalla de Cobros."""
+    valor = os.environ.get("PEY_MODO", "simulado").strip().lower()
+    if valor not in ("real", "simulado", "demo"):
+        raise RuntimeError("PEY_MODO debe ser 'simulado', 'demo' o 'real'")
+    return valor
+
+
+_modo = modo  # nombre anterior, por compatibilidad
+
+
+def numeros_reales() -> frozenset[str]:
+    """Teléfonos que reciben cobros reales en modo demo (PEY_NUMEROS_REALES, separados por coma)."""
+    crudo = os.environ.get("PEY_NUMEROS_REALES", "")
+    return frozenset(n for n in (re.sub(r"\D", "", x) for x in crudo.split(",")) if len(n) == 10)
+
+
+def es_simulado(numero: str) -> bool:
+    """¿A este teléfono se le simula el cobro (en vez de llamar a Pey)?"""
+    actual = modo()
+    if actual == "simulado":
+        return True
+    if actual == "demo":
+        return numero not in numeros_reales()
+    return False
 
 
 def _segundos(nombre: str) -> float | None:
@@ -110,9 +137,11 @@ def _segundos(nombre: str) -> float | None:
     return valor if valor >= 0 else None
 
 
-def vigencia_segundos() -> float:
-    """Cuánto dura un cobro enviado. En modo simulado se puede acortar para probar vencimientos."""
-    if _modo() == "simulado":
+def vigencia_segundos(numero: str | None = None) -> float:
+    """Cuánto dura un cobro enviado. A los cobros simulados se les puede acortar para
+    probar vencimientos; los reales siempre duran lo que dice Pey."""
+    simulado = modo() == "simulado" if numero is None else es_simulado(numero)
+    if simulado:
         corto = _segundos("PEY_SIMULADO_EXPIRA_EN")
         if corto is not None:
             return corto
@@ -121,7 +150,7 @@ def vigencia_segundos() -> float:
 
 def simulado_paga_en(numero: str) -> float | None:
     """Segundos tras los que el simulador 'paga' este cobro; None si no lo paga."""
-    if _modo() != "simulado" or numero.endswith("0000"):
+    if not es_simulado(numero) or numero.endswith("0000"):
         return None
     return _segundos("PEY_SIMULADO_PAGA_EN")
 
@@ -201,7 +230,7 @@ async def generar_notificacion_push(
     if expiracion < EXPIRACION_MIN:
         raise ValueError(f"La expiración mínima de Pey es {EXPIRACION_MIN} segundos")
 
-    if _modo() == "simulado":
+    if es_simulado(numero):
         return await _simular(numero)
 
     cuerpo = {
@@ -227,8 +256,8 @@ async def generar_notificacion_push(
 
 async def consultar_transaccion(transaction_id: str) -> TransaccionPey:
     """GET /transaction/{id}: ¿ya se pagó? Es el respaldo si un webhook no llega."""
-    if _modo() == "simulado":
-        return TransaccionPey("PENDING", None, None)
+    if modo() == "simulado" or transaction_id.startswith(PREFIJO_SIMULADO):
+        return TransaccionPey("PENDING", None, None)  # un cobro simulado nunca existe en Pey
 
     r, datos = await _llamar("GET", f"/transaction/{transaction_id}")
     estado = datos.get("status")
@@ -254,7 +283,7 @@ async def _simular(numero: str) -> CobroPey:
         raise CodiError("Simulación: límite de llamadas", tipo="CALL_LIMIT_REACHED",
                         request_id="simulado", status=429)
     return CobroPey(
-        uuid.uuid4().hex[:26].upper(),
+        PREFIJO_SIMULADO + uuid.uuid4().hex[:22].upper(),
         "".join(random.choices("0123456789", k=20)),
     )
 
